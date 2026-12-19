@@ -5,7 +5,7 @@ import { relatorioConsultaAtom } from '@/atomic/features/relatorio-filtros/store
 
 import { fetchEstadoBase, fetchRelatorio } from '../../api/http-relatorio'
 
-/** Prefixo das queries que dependem da base (invalidadas após importar ou salvar feedback). */
+/** Prefixo das queries que dependem da base (invalidadas após importar ou gravar dados). */
 export const RELATORIO_BASE_QUERY_KEY = ['relatorio'] as const
 
 export function useEstadoBaseQuery() {

@@ -5,7 +5,6 @@
 import ExcelJS from 'exceljs'
 
 import type { Base } from './base'
-import { EDITAVEIS } from './base'
 import * as C from './config'
 import type { Celula, FormatoKpi, Tabela } from './metricas'
 import type { ResultadoProjecao } from './projecao'
@@ -199,8 +198,6 @@ export const COLUNAS_BASE: Record<string, Record<string, string>> = {
     dt_entrega: 'Data entrega',
     nf: 'Nota fiscal',
     dt_faturamento: 'Data faturamento',
-    motivo: 'Motivo',
-    comentario: 'Comentário / feedback',
     ult_ocorrencia: 'Última ocorrência Bling',
     primeira_importacao: '1ª importação',
     ultima_atualizacao: 'Última atualização',
@@ -261,36 +258,16 @@ export const COLUNAS_BASE: Record<string, Record<string, string>> = {
     linhas: 'Linhas',
     hash: 'Identificador do conteúdo',
   },
-  Precos: {
-    de: 'Período início',
-    ate: 'Período fim',
-    cliente: 'Cliente',
-    cnpj: 'CNPJ/CPF',
-    cidade: 'Cidade',
-    uf: 'UF',
-    produto: 'Produto',
-    codigo: 'Código',
-    qtd: 'Quantidade',
-    preco: 'Preço médio',
-    valor: 'Valor',
-    frete: 'Frete',
-    desconto: 'Desconto',
-    outras: 'Outras despesas',
-    total: 'Total venda',
-    arquivo: 'Arquivo (identificador)',
-  },
 }
 
 const LARGURAS: Record<string, number> = {
   cliente: 38,
   produto: 46,
   historico: 60,
-  comentario: 46,
   vendedor: 26,
   operacao: 24,
   arquivo: 34,
   cidade: 20,
-  motivo: 22,
   situacao_bling: 14,
   status: 12,
 }
@@ -381,7 +358,6 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
     Notas: base.notas,
     ItensPropostas: base.itensPropostas,
     Arquivos: base.t.arquivos,
-    Precos: base.t.precos,
   }
   for (const [aba, cols] of Object.entries(COLUNAS_BASE)) {
     const chaves = Object.keys(cols)
@@ -389,8 +365,7 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
     ws.addRow(Object.values(cols))
     for (const r of fontes[aba])
       ws.addRow(chaves.map((c) => celula((r as Record<string, Celula>)[c] ?? null)))
-    const editaveis: readonly string[] = aba === 'Propostas' ? EDITAVEIS : []
-    cabecalho(ws, (j) => (editaveis.includes(chaves[j - 1]) ? C.VERDE : C.AZUL))
+    cabecalho(ws)
     ws.getRow(1).height = 30
     chaves.forEach((c, j) => {
       ws.getColumn(j + 1).width = LARGURAS[c] ?? 13
@@ -400,7 +375,7 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
           ? '#,##0.##'
           : DATA_HORA_COLS.has(c)
             ? 'dd/mm/yyyy hh:mm'
-            : c.startsWith('dt_') || c === 'data' || c === 'de' || c === 'ate'
+            : c.startsWith('dt_') || c === 'data'
               ? 'dd/mm/yyyy'
               : null
       if (fmt) for (let i = 2; i <= fontes[aba].length + 1; i++) ws.getCell(i, j + 1).numFmt = fmt
@@ -410,16 +385,6 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
         from: { row: 1, column: 1 },
         to: { row: fontes[aba].length + 1, column: chaves.length },
       }
-    if (aba === 'Propostas' && fontes[aba].length) {
-      const j = chaves.indexOf('motivo') + 1
-      for (let i = 2; i <= fontes[aba].length + 500; i++)
-        ws.getCell(i, j).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          showErrorMessage: false,
-          formulae: [`"${C.MOTIVOS.join(',')}"`],
-        }
-    }
   }
   return new Uint8Array(await wb.xlsx.writeBuffer())
 }

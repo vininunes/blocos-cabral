@@ -205,8 +205,8 @@ describe('desfazer importação', () => {
   const resumo = (b: Base) =>
     JSON.stringify({
       p: b.propostas.map(
-        ({ primeira_importacao, ultima_atualizacao, editados, ...r }) => (
-          void primeira_importacao, void ultima_atualizacao, void editados, r
+        ({ primeira_importacao, ultima_atualizacao, ...r }) => (
+          void primeira_importacao, void ultima_atualizacao, r
         )
       ),
       i: b.pedidos,
@@ -214,26 +214,15 @@ describe('desfazer importação', () => {
       it: b.itensPropostas,
     })
 
-  it('dá a mesma base que nunca ter importado o arquivo, mantendo o feedback', async () => {
+  it('dá a mesma base que nunca ter importado o arquivo', async () => {
     const { b, pasta } = await baseComEntrada(ARQS)
-    b.editarPropostas({
-      '25010': { motivo: 'Preço', comentario: 'caro' },
-      '25013': { pedido: '99999' },
-    })
     const notas = b.t.arquivos.find((a) => a.arquivo === ARQS[2])!
     const r = await b.desfazerImportacao(notas.hash, pasta)
     expect(r).toMatchObject({ removido: ARQS[2], notas: 0 })
     expect(b.t.arquivos.map((a) => a.arquivo)).toEqual(ARQS.slice(0, 2))
 
     const sem = (await baseComEntrada(ARQS.slice(0, 2))).b
-    sem.editarPropostas({
-      '25010': { motivo: 'Preço', comentario: 'caro' },
-      '25013': { pedido: '99999' },
-    })
     expect(resumo(b)).toBe(resumo(sem))
-    const p = b.propostas.find((x) => x.proposta === '25013')!
-    expect(p.pedido).toBe('99999') // correção manual mantida
-    expect(b.propostas.find((x) => x.proposta === '25010')?.motivo).toBe('Preço')
   })
 
   it('não desfaz quando falta o arquivo em entrada/', async () => {

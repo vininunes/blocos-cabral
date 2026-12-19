@@ -13,7 +13,6 @@ import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tab
 import { RelatorioAcompanhamento } from '@/atomic/features/relatorio-acompanhamento/components/relatorio-acompanhamento'
 import { RelatorioDetalhamento } from '@/atomic/features/relatorio-detalhamento/components/relatorio-detalhamento'
 import { RelatorioExportacaoMenu } from '@/atomic/features/relatorio-exportacao/components/relatorio-exportacao-menu'
-import { RelatorioFeedback } from '@/atomic/features/relatorio-feedback/components/relatorio-feedback'
 import { RelatorioCoberturaAviso } from '@/atomic/features/relatorio-filtros/components/relatorio-cobertura-aviso'
 import {
   RelatorioFiltrosAcoes,
@@ -23,7 +22,6 @@ import {
 import { RelatorioPeriodoFaixa } from '@/atomic/features/relatorio-filtros/components/relatorio-periodo-faixa'
 import { RelatorioIndicadores } from '@/atomic/features/relatorio-indicadores/components/relatorio-indicadores'
 import { RelatorioPedidos } from '@/atomic/features/relatorio-pedidos/components/relatorio-pedidos'
-import { RelatorioPrecos } from '@/atomic/features/relatorio-precos/components/relatorio-precos'
 import { RelatorioProvisao } from '@/atomic/features/relatorio-provisao/components/relatorio-provisao'
 import { RelatorioRanking } from '@/atomic/features/relatorio-rankings/components/relatorio-ranking'
 import { RelatorioVisaoGeral } from '@/atomic/features/relatorio-visao-geral/components/relatorio-visao-geral'
@@ -32,7 +30,6 @@ import {
   useEstadoBaseQuery,
   useRelatorioQuery,
 } from '@/atomic/features/relatorio-consulta/hooks/queries/use-relatorio-queries'
-import { useAvisoMigracao } from '@/atomic/features/relatorio-dados/hooks/use-aviso-migracao'
 
 import { relatorioFiltrosAtom } from '@/atomic/features/relatorio-filtros/store/relatorio-filtros-state'
 
@@ -96,11 +93,8 @@ function Conteudo() {
         {tab === 'vendedores' && <RelatorioRanking rel={rel} ranking="vendedores" />}
         {tab === 'clientes' && <RelatorioRanking rel={rel} ranking="clientes" />}
         {tab === 'produtos' && <RelatorioRanking rel={rel} ranking="produtos" />}
-        {tab === 'precos' && <RelatorioPrecos rel={rel} />}
-        {tab === 'cidades' && <RelatorioRanking rel={rel} ranking="cidades" />}
         {tab === 'provisao' && <RelatorioProvisao rel={rel} />}
         {tab === 'detalhamento' && <RelatorioDetalhamento rel={rel} />}
-        {tab === 'feedback' && <RelatorioFeedback rel={rel} />}
       </div>
     </div>
   )
@@ -111,7 +105,6 @@ export function Relatorio() {
   const { t } = useTranslation()
   const estado = useAncoraInicial()
   const [tela, setTela] = useAtom(telaAtom)
-  useAvisoMigracao()
   const exportar = estado && !estado.vazia && <RelatorioExportacaoMenu />
   const abasTela = (
     <PageActionTabs

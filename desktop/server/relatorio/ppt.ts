@@ -908,24 +908,11 @@ class Deck {
       CINZA_TXT
     )
 
-    const ci = r.cidades()
-    s = this.slide('Faturamento por cidade')
-    this.grafico(
-      s,
-      col(ci, 'Cidade').map(String),
-      { Faturado: num(ci, 'Valor') },
-      M,
-      100,
-      SW - 2 * M,
-      380,
-      { tipo: 'bar', cores: [C.VERDE] }
-    )
-
     this.provisao()
     this.projecao()
 
     s = this.slide('Vendas aprovadas no período')
-    this.lista(s, r.lista(C.APROVADO), [70, 270, 170, 110, 85, 175], ['Motivo', 'Comentário'])
+    this.lista(s, r.lista(C.APROVADO), [70, 270, 170, 110, 85, 175])
 
     this.cancelamentos()
 
@@ -979,18 +966,6 @@ class Deck {
     this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
     s = this.slide('Top 10 produtos')
     this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
-    const ci = r.cidades()
-    s = this.slide('Por cidade')
-    this.grafico(
-      s,
-      col(ci, 'Cidade').map(String),
-      { Valor: num(ci, 'Valor') },
-      M,
-      100,
-      SW - 2 * M,
-      380,
-      { tipo: 'bar', cores: [C.VERDE] }
-    )
     if (st === C.FATURADO) {
       this.provisao() // provisão é comparada com o faturamento
       this.projecao()
@@ -999,15 +974,15 @@ class Deck {
     if (st === C.CANCELADO) this.cancelamentos()
     else {
       s = this.slide('Detalhamento (maiores valores)')
-      if (st === C.PROCESSO) this.lista(s, r.lista(), [65, 240, 150, 100, 80, 80, 165], ['Motivo'])
-      else this.lista(s, r.lista(), [70, 280, 170, 110, 85, 175], ['Motivo', 'Comentário'])
+      if (st === C.PROCESSO) this.lista(s, r.lista(), [65, 405, 150, 100, 80, 80])
+      else this.lista(s, r.lista(), [70, 280, 170, 110, 85, 175])
     }
   }
 
   cancelamentos() {
     const r = this.rel
     const can = r.lista(C.CANCELADO)
-    const s = this.slide('Cancelamentos e motivos')
+    const s = this.slide('Cancelamentos')
     if (!can.linhas.length) {
       this.texto(
         s,
@@ -1023,22 +998,7 @@ class Deck {
       )
       return
     }
-    const mo = r.motivos()
-    this.grafico(s, col(mo, 'Motivo').map(String), { Qtd: num(mo, 'Qtd') }, M, 84, 420, 170, {
-      tipo: 'bar',
-      cores: [C.VERMELHO],
-      mil: false,
-    })
-    this.texto(
-      s,
-      'Motivo e comentário são preenchidos pela equipe na aba Feedback do app.',
-      490,
-      96,
-      SW - 490 - M,
-      50,
-      12
-    )
-    this.lista(s, can, [70, 250, 160, 120, 90, 90, 100], ['Status'], 270, 8)
+    this.lista(s, can, [70, 440, 160, 120, 90], ['Status'])
   }
 
   /**
@@ -1363,7 +1323,7 @@ class Deck {
     const visivel = sem(t, ocultar)
     let larg = larguras.filter(Boolean).slice(0, visivel.colunas.length)
     while (larg.length < visivel.colunas.length) larg.push(90)
-    // colunas sem nenhum valor nas linhas mostradas (ex.: Motivo/Comentário vazios) saem;
+    // colunas sem nenhum valor nas linhas mostradas saem;
     // a largura delas vai para a coluna Cliente
     const mostradas = visivel.linhas.slice(0, maxLinhas)
     const usa = visivel.colunas.map((_, j) => mostradas.some((l) => l[j] !== null && l[j] !== ''))

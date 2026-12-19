@@ -16,13 +16,11 @@ import type {
   Navegacao,
   PedidoClientes,
   PedidoExportarTabela,
-  PedidoFeedback,
   PedidoImportacao,
   PedidoMetas,
   PedidoProvisaoLote,
   PedidoProvisoes,
   PedidoValorTotal,
-  PropostaFeedback,
   RespostaRelatorio,
   RespostaVerificacao,
   TabelaBanco,
@@ -33,15 +31,13 @@ import * as C from './config'
 import { agora, dia, type Dia } from './datas'
 import { detectarTipo } from './leitores'
 import { DIMENSOES, Relatorio, TODOS, type Dimensao, type Tabela } from './metricas'
-import { migrarBaseAntiga, type ResultadoMigracao } from './migracao'
 import { comparacao, Periodo, SEM_COMPARACAO, TODO_PERIODO } from './periodo'
 import { COLUNAS_BASE, excelRelatorio, exportarBase, exportarTabela } from './planilha'
 import { gerarPpt, nomeArquivo } from './ppt'
-import { calcularPrecos, type ConsultaPrecos } from './precos'
 import { calcularProjecao } from './projecao'
 import { calcularProvisao } from './provisao'
 import type { TipoArquivo } from './tipos'
-import { fmtData, fmtMoeda } from './utils'
+import { fmtMoeda } from './utils'
 
 export type Pastas = { entrada: string; dados: string; saida: string }
 
@@ -54,33 +50,8 @@ function faixa(datas: (string | null)[]): [Dia | null, Dia | null] {
 /** Data local de hoje (toISOString seria UTC e viraria o dia à noite no Brasil). */
 const hoje = () => agora().slice(0, 10)
 
-export function criarServico(
-  pastas: Pastas,
-  { basesAntigas = [] }: { basesAntigas?: string[] } = {}
-) {
-  const caminhoBase = path.join(pastas.dados, 'base.json')
-  const novaInstalacao = !fs.existsSync(caminhoBase)
-  const base = new Base(caminhoBase)
-  let migracao: ResultadoMigracao | null = null
-
-  /** Troca a base pela base.xlsx do app antigo e grava. */
-  async function migrar(caminhoXlsx: string) {
-    migracao = await migrarBaseAntiga(base, caminhoXlsx, pastas.entrada)
-    base.salvar()
-    return migracao
-  }
-
-  // primeiro uso: traz a base do app antigo (Python), se houver uma nos lugares conhecidos
-  const pronto: Promise<void> = (async () => {
-    const antiga = novaInstalacao ? basesAntigas.find((c) => fs.existsSync(c)) : undefined
-    if (!antiga) return
-    try {
-      await migrar(antiga)
-      console.log(`[relatorio] base antiga migrada de ${antiga}`)
-    } catch (e) {
-      console.error('[relatorio] falha ao migrar a base antiga', e)
-    }
-  })()
+export function criarServico(pastas: Pastas) {
+  const base = new Base(path.join(pastas.dados, 'base.json'))
 
   function dataMaisRecente(): Dia {
     const datas = [...base.notas, ...base.pedidos]
@@ -107,8 +78,6 @@ export function criarServico(
       ultimaImportacao: base.ultimaImportacao(),
       dataMaisRecente: dataMaisRecente(),
       ancoraPadrao: base.cobertura()[1] ?? dataMaisRecente(),
-      motivos: C.MOTIVOS,
-      migracao,
     }
   }
 
@@ -170,14 +139,9 @@ export function criarServico(
   /** Carteira em processo no fim do período da consulta: por cliente e as propostas. */
   async function exportarCarteira(q: ConsultaRelatorio) {
     const { rel } = relatorioDe({ ...q, filtro: TODOS })
-    const propostas = rel.lista(C.PROCESSO)
-    const manter = propostas.colunas.map((c) => c !== 'Motivo' && c !== 'Comentário')
     const xlsx = await excelRelatorio({
       Clientes: rel.carteiraPorCliente(),
-      Propostas: {
-        colunas: propostas.colunas.filter((_, j) => manter[j]),
-        linhas: propostas.linhas.map((l) => l.filter((_, j) => manter[j])),
-      },
+      Propostas: rel.lista(C.PROCESSO),
     })
     return gravarSaida(`Carteira_em_processo_${rel.p.fim}.xlsx`, xlsx)
   }
@@ -209,13 +173,6 @@ export function criarServico(
     const kpi = (k: ReturnType<Relatorio['kpis']>[number]) => k.toJSON() as KpiJson
     const series = q.filtro === TODOS ? [C.FATURADO, C.ENTREGUE, C.APROVADO] : [q.filtro]
     const ren = (t: Tabela) => rel.renomear(t)
-    const semColunas = (t: Tabela, fora: string[]) => {
-      const manter = t.colunas.map((c) => !fora.includes(c))
-      return {
-        colunas: t.colunas.filter((_, j) => manter[j]),
-        linhas: t.linhas.map((l) => l.filter((_, j) => manter[j])),
-      }
-    }
     const soma = (t: Tabela, col: string) =>
       t.linhas.reduce((s, l) => s + Number(l[t.colunas.indexOf(col)] ?? 0), 0)
 
@@ -225,21 +182,16 @@ export function criarServico(
     if (q.filtro === TODOS) {
       const notas = rel.lista(C.FATURADO)
       detalhamento = [
-        { titulo: 'Notas emitidas', tabela: semColunas(notas, ['Motivo', 'Comentário']) },
-        { titulo: 'Vendas aprovadas', tabela: semColunas(rel.lista(C.APROVADO), ['Motivo']) },
+        { titulo: 'Notas emitidas', tabela: notas },
+        { titulo: 'Vendas aprovadas', tabela: rel.lista(C.APROVADO) },
         { titulo: 'Cancelamentos', tabela: rel.lista(C.CANCELADO) },
         { titulo: 'Aguardando nota', tabela: ag, nota: notaAguardando },
         {
           titulo: 'Notas sem pedido',
-          tabela: semColunas(
-            {
-              ...notas,
-              linhas: notas.linhas.filter(
-                (l) => l[notas.colunas.indexOf('Pedido')] === 'sem pedido'
-              ),
-            },
-            ['Motivo', 'Comentário']
-          ),
+          tabela: {
+            ...notas,
+            linhas: notas.linhas.filter((l) => l[notas.colunas.indexOf('Pedido')] === 'sem pedido'),
+          },
         },
       ]
     } else {
@@ -247,21 +199,6 @@ export function criarServico(
       if (q.filtro === C.ENTREGUE)
         detalhamento.push({ titulo: 'Aguardando nota', tabela: ag, nota: notaAguardando })
     }
-
-    const feedback: PropostaFeedback[] = rel.propostasFiltradas().map((p) => ({
-      proposta: p.proposta,
-      cliente: p.cliente,
-      vendedor: p.vendedor,
-      valor: p.valor,
-      status: p.status,
-      data: dia(p.data),
-      dt_aprovacao: dia(p.dt_aprovacao),
-      dt_cancelamento: dia(p.dt_cancelamento),
-      pedido: p.pedido,
-      nf: p.nf,
-      motivo: p.motivo,
-      comentario: p.comentario,
-    }))
 
     const provisao = calcularProvisao(base, a, base.cobertura()[1])
     const acompanhamento = calcularAcompanhamento(base, a.fim)
@@ -278,21 +215,17 @@ export function criarServico(
       cobertura: base.cobertura(),
       navegacao: { anterior: navegar(q, -1), proximo: navegar(q, 1) },
       grupos: rel.grupos().map(([titulo, ks]) => ({ titulo, kpis: ks.map(kpi) })),
-      basesIndicadores: rel.basesIndicadores(),
       acumulado: rel.compara ? Object.fromEntries(series.map((s) => [s, rel.acumulado(s)])) : {},
       variacoes: Object.fromEntries(
         (Object.keys(DIMENSOES) as Dimensao[]).map((d) => [d, rel.variacoes(d, 5)])
       ) as Record<Dimensao, Tabela>,
       evolucao: rel.evolucao(),
       funil: q.filtro === TODOS ? rel.funil() : null,
-      motivos: q.filtro === C.CANCELADO ? rel.motivos() : null,
       vendedores: ren(rel.vendedores()),
       clientes: ren(rel.clientes(Infinity)), // todos: a aba tem busca
       produtos: ren(rel.produtos(50)),
-      cidades: ren(rel.cidades(50)),
       pedidos: rel.pedidosFiltrados(),
       detalhamento,
-      feedback,
       provisao,
       acompanhamento,
     }
@@ -306,16 +239,9 @@ export function criarServico(
         nome: guardarEmEntrada(pastas.entrada, a.nome, conteudo),
         conteudo,
         tipo: a.tipo as TipoArquivo,
-        periodo: a.periodo ?? null,
       }
     })
     const resumo = await base.importar(arquivos)
-    base.salvar()
-    return resumo
-  }
-
-  async function importarPasta() {
-    const resumo = await base.importarPasta(pastas.entrada)
     base.salvar()
     return resumo
   }
@@ -329,12 +255,6 @@ export function criarServico(
     }
   }
 
-  function salvarFeedback(pedido: PedidoFeedback) {
-    const ligacoes = base.editarPropostas(pedido.edicoes)
-    base.salvar()
-    return ligacoes
-  }
-
   // ------------------------------------------------------------ banco de dados
 
   const TABELAS: Record<TabelaBanco, [string, string]> = {
@@ -342,7 +262,6 @@ export function criarServico(
     itensPropostas: ['ItensPropostas', 'Itens das propostas'],
     pedidos: ['Pedidos', 'Pedidos (itens)'],
     notas: ['Notas', 'Notas fiscais'],
-    precos: ['Precos', 'Preços (cliente x produto)'],
     arquivos: ['Arquivos', 'Arquivos importados'],
   }
 
@@ -387,22 +306,12 @@ export function criarServico(
   function tabelaBanco(nome: TabelaBanco): ConteudoTabela {
     if (!(nome in TABELAS)) throw new Error(`Tabela desconhecida: ${nome}`)
     const cols = COLUNAS_BASE[TABELAS[nome][0]]
-    const conteudo: ConteudoTabela = {
+    return {
       colunas: Object.entries(cols).map(([chave, titulo]) => ({ chave, titulo })),
       linhas: (base.t[nome] as unknown as Record<string, string | number | null>[]).map((r) =>
         Object.fromEntries(Object.keys(cols).map((k) => [k, r[k] ?? null]))
       ),
     }
-    // relatórios de preços: o período informado na importação (o arquivo não traz datas)
-    if (nome === 'arquivos') {
-      conteudo.colunas.splice(2, 0, { chave: 'periodo', titulo: 'Período (preços)' })
-      base.t.arquivos.forEach((a, i) => {
-        conteudo.linhas[i].periodo = a.periodo
-          ? `${fmtData(a.periodo.de)} a ${fmtData(a.periodo.ate)}`
-          : null
-      })
-    }
-    return conteudo
   }
 
   function salvarClientes(pedido: PedidoClientes) {
@@ -424,12 +333,6 @@ export function criarServico(
     const r = base.salvarProvisoes(cliente, Number(pedido.ano), pedido.meses ?? [])
     base.salvar()
     return r
-  }
-
-  // ------------------------------------------------------------ preços
-
-  function precos(q: ConsultaPrecos) {
-    return calcularPrecos(base, q)
   }
 
   // ------------------------------------------------------------ projeção
@@ -463,7 +366,6 @@ export function criarServico(
     salvarProvisoes,
     lancarProvisaoEmLote,
     projecao,
-    precos,
     salvarMetas,
     salvarValorTotal,
     clientes: () => indicadoresClientes(base),
@@ -474,16 +376,12 @@ export function criarServico(
     estado,
     relatorio,
     importar,
-    importarPasta,
     verificarArquivo,
-    salvarFeedback,
     exportar,
     exportarBase: exportarBaseXlsx,
     exportarCarteira,
     exportarTabela: exportarTabelaBanco,
     arquivoDeSaida,
-    migrar,
-    pronto,
   }
 }
 

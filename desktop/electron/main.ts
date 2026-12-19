@@ -2,7 +2,7 @@
 // demonstration-media/editor: a janela carrega um servidor HTTP interno em 127.0.0.1 —
 // protegido por um token de sessão em cookie — que serve o build da web e a mesma API
 // do `yarn dev` (server/relatorio-api.ts).
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, session, shell } from 'electron'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -42,25 +42,12 @@ function dataRoot() {
 // ---------------------------------------------------------------------------
 // Servidor interno: build da web + API local
 // ---------------------------------------------------------------------------
-/** Onde o app antigo (Python) guardava a base: migrada no primeiro uso. */
-function basesAntigas() {
-  const caminhos = [path.join(dataRoot(), 'dados', 'base.xlsx')]
-  if (process.platform === 'win32' && process.env.LOCALAPPDATA)
-    caminhos.push(
-      path.join(process.env.LOCALAPPDATA, 'RelatorioBlocosCabral', 'dados', 'base.xlsx')
-    )
-  if (process.platform === 'darwin')
-    caminhos.push(path.join(app.getPath('home'), 'Desktop', 'blocos-cabral', 'dados', 'base.xlsx'))
-  return caminhos
-}
-
 let api: ReturnType<typeof createRelatorioApi> | null = null
 
 async function startServer() {
   const accessToken = randomBytes(24).toString('hex')
   api = createRelatorioApi({
     dataRoot: dataRoot(),
-    basesAntigas: basesAntigas(),
     accessToken,
     version: app.getVersion(),
     abrirArquivo: (caminho, mostrar) =>
@@ -208,11 +195,9 @@ function attachDiagnostics(win: BrowserWindow) {
     async () => {
       try {
         // RELATORIO_SMOKE_IMPORT=1: importa a pasta entrada/ (CSV + PDF) pelo servidor interno
-        if (process.env.RELATORIO_SMOKE_IMPORT === '1') {
-          const r = await wc.executeJavaScript(
-            `fetch('/api/importacao/pasta', { method: 'POST' }).then((r) => r.json()).then(JSON.stringify)`
-          )
-          console.log(`[smoke] importacao ${r}`)
+        if (process.env.RELATORIO_SMOKE_IMPORT === '1' && api) {
+          const r = await api.importarPasta()
+          console.log(`[smoke] importacao ${JSON.stringify(r)}`)
           const consulta = JSON.stringify({
             tipo: 'Semana',
             ancora: '2026-10-16',
@@ -232,7 +217,7 @@ function attachDiagnostics(win: BrowserWindow) {
           title: document.title,
           rootChildren: document.getElementById('root')?.children.length ?? -1,
           health: await fetch('/api/health').then((r) => r.json()),
-          base: await fetch('/api/base').then((r) => r.json()).then((b) => ({ vazia: b.vazia, cobertura: b.cobertura, migracao: b.migracao })),
+          base: await fetch('/api/base').then((r) => r.json()).then((b) => ({ vazia: b.vazia, cobertura: b.cobertura })),
           desktop: window.relatorioDesktop ?? null,
         }))()`)
         console.log(`[smoke] state ${state}`)
@@ -277,59 +262,11 @@ function buildMenu() {
           { label: 'Abrir pasta de dados', click: () => void shell.openPath(dataRoot()) },
           { label: 'Abrir arquivos importados', click: () => void shell.openPath(dirs.entrada) },
           { label: 'Abrir relatórios gerados', click: () => void shell.openPath(dirs.saida) },
-          { type: 'separator' },
-          {
-            label: 'Importar base do app antigo (base.xlsx)…',
-            click: () => void importarBaseAntiga(),
-          },
         ],
       },
       { role: 'windowMenu' },
     ])
   )
-}
-
-/** Menu Dados: escolhe a base.xlsx do app antigo e substitui a base atual por ela. */
-async function importarBaseAntiga() {
-  const win = BrowserWindow.getAllWindows()[0]
-  if (!api || !win) {
-    dialog.showErrorBox(
-      APP_NAME,
-      'Disponível no app instalado (no yarn dev a base antiga é migrada sozinha).'
-    )
-    return
-  }
-  const escolha = await dialog.showOpenDialog(win, {
-    title: 'Base do app antigo',
-    defaultPath: basesAntigas().find((c) => fs.existsSync(c)),
-    filters: [{ name: 'Planilha', extensions: ['xlsx'] }],
-    properties: ['openFile'],
-  })
-  if (escolha.canceled || !escolha.filePaths[0]) return
-  const ok = dialog.showMessageBoxSync(win, {
-    type: 'warning',
-    message: 'Substituir a base atual pela base do app antigo?',
-    detail:
-      'Propostas, pedidos, notas e o feedback atuais serão trocados pelo conteúdo da planilha escolhida.',
-    buttons: ['Cancelar', 'Substituir'],
-    defaultId: 0,
-    cancelId: 0,
-  })
-  if (ok !== 1) return
-  try {
-    const r = await api.migrar(escolha.filePaths[0])
-    dialog.showMessageBoxSync(win, {
-      type: 'info',
-      message: 'Base importada',
-      detail: `${r.propostas} propostas (${r.comFeedback} com feedback), ${r.pedidos} pedidos e ${r.notas} notas.`,
-    })
-    win.webContents.reload()
-  } catch (e) {
-    dialog.showErrorBox(
-      APP_NAME,
-      `Não foi possível ler a planilha: ${e instanceof Error ? e.message : e}`
-    )
-  }
 }
 
 // ---------------------------------------------------------------------------

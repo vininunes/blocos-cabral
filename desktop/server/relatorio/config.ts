@@ -27,14 +27,3 @@ export const MAPA_SITUACAO: Record<string, Status> = {
   concluido: APROVADO,
   'nao aprovado': CANCELADO,
 }
-
-export const MOTIVOS = [
-  'Preço',
-  'Prazo de entrega',
-  'Frete',
-  'Concorrência',
-  'Obra adiada',
-  'Sem retorno do cliente',
-  'Acompanhamento pós-venda',
-  'Outro',
-]

@@ -1,8 +1,7 @@
 # Relatório de Operações — Blocos Cabral
 
 O relatório agora é um **app instalável (Electron)** em [`desktop/`](desktop/README.md):
-design system próprio, instaladores para Windows e macOS, base em JSON com migração
-automática da `base.xlsx` do antigo painel em Python, PowerPoint e Excel.
+design system próprio, instaladores para Windows e macOS, base em JSON, PowerPoint e Excel.
 
 Fluxo: **Processo de venda → Aprovado → Entregue (pedido) → Faturado (nota fiscal)**, ou **Cancelado**.
 Faturamento = notas emitidas pela data de emissão (igual ao "Evolução do Faturamento" do Bling).

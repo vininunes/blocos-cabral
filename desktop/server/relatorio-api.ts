@@ -5,9 +5,7 @@
 //   GET  /api/base                  cobertura da base, fontes e última importação
 //   POST /api/relatorio             relatório do período/comparação/status (ConsultaRelatorio)
 //   POST /api/importacao            importa arquivos enviados (base64) e grava cópia em entrada/
-//   POST /api/importacao/pasta      importa os arquivos novos de entrada/
 //   POST /api/importacao/verificar  { nome, conteudo } -> tipo identificado e nome com que já foi importado
-//   PUT  /api/feedback              grava motivo/comentário/datas/pedido editados
 //   POST /api/exportar/ppt|excel    gera o PowerPoint/Excel do relatório em saida/ (ConsultaRelatorio)
 //   POST /api/exportar/carteira     carteira em processo (clientes e propostas) em .xlsx
 //   POST /api/exportar/tabela       uma tabela do Banco de dados (linhas da tela) em .xlsx
@@ -20,7 +18,6 @@
 //   GET  /api/banco/provisoes/:cliente  provisão do cliente (total R$ por mês)
 //   PUT  /api/banco/provisoes/:cliente  troca os 12 meses de um ano da provisão do cliente
 //   POST /api/banco/provisoes-lote      meses preenchidos da provisão para vários clientes
-//   GET  /api/precos?retrato=&de=&ate=  preços praticados (retrato escolhido ou o do período)
 //   GET  /api/projecao                  quadro de projeção (mês atual e seguinte, metas, valor total)
 //   PUT  /api/projecao/metas            metas de vendas de um mês
 //   PUT  /api/projecao/valor-total      valor total do pedido de um cliente
@@ -36,7 +33,6 @@ import type {
   ConsultaRelatorio,
   PedidoClientes,
   PedidoExportarTabela,
-  PedidoFeedback,
   PedidoImportacao,
   PedidoMetas,
   PedidoProvisaoLote,
@@ -54,8 +50,6 @@ export type RelatorioApiOptions = {
   /** App instalado: exige o cookie de sessão definido pelo Electron. */
   accessToken?: string
   version?: string
-  /** base.xlsx do app antigo (Python): a 1ª que existir é migrada quando ainda não há base.json. */
-  basesAntigas?: string[]
   /** Abre um arquivo (ou mostra na pasta). No Electron: shell; no `yarn dev`: comando do sistema. */
   abrirArquivo?: (caminho: string, mostrarNaPasta: boolean) => void
 }
@@ -87,8 +81,8 @@ export function dataDirs(dataRoot: string) {
 export function createRelatorioApi(options: RelatorioApiOptions) {
   const dirs = dataDirs(options.dataRoot)
   for (const dir of Object.values(dirs)) fs.mkdirSync(dir, { recursive: true })
-  const servico = criarServico(dirs, { basesAntigas: options.basesAntigas })
-  // importação/feedback alteram a base: uma de cada vez
+  const servico = criarServico(dirs)
+  // importação e gravações alteram a base: uma de cada vez
   let trabalho: string | null = null
   async function exclusivo<T>(nome: string, fn: () => Promise<T> | T): Promise<T> {
     if (trabalho) throw new HttpError(409, `Aguarde: ${trabalho.toLowerCase()} em andamento.`)
@@ -120,19 +114,9 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
         const pedido = await json<PedidoImportacao>(req)
         return sendJson(res, 200, await exclusivo('Importação', () => servico.importar(pedido)))
       }
-      case 'POST /api/importacao/pasta':
-        return sendJson(res, 200, await exclusivo('Importação', () => servico.importarPasta()))
       case 'POST /api/importacao/verificar': {
         const { nome, conteudo } = await json<{ nome: string; conteudo: string }>(req)
         return sendJson(res, 200, servico.verificarArquivo(nome ?? '', conteudo))
-      }
-      case 'PUT /api/feedback': {
-        const pedido = await json<PedidoFeedback>(req)
-        return sendJson(
-          res,
-          200,
-          await exclusivo('Gravação do feedback', () => servico.salvarFeedback(pedido))
-        )
       }
       case 'POST /api/exportar/ppt':
       case 'POST /api/exportar/excel': {
@@ -161,16 +145,6 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
           await exclusivo('Gravação da provisão', () => servico.lancarProvisaoEmLote(pedido))
         )
       }
-      case 'GET /api/precos':
-        return sendJson(
-          res,
-          200,
-          servico.precos({
-            retrato: url.searchParams.get('retrato'),
-            de: url.searchParams.get('de'),
-            ate: url.searchParams.get('ate'),
-          })
-        )
       case 'GET /api/projecao':
         return sendJson(res, 200, servico.projecao())
       case 'PUT /api/projecao/metas': {
@@ -278,7 +252,6 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
       return true
     }
     try {
-      await servico.pronto // migração da base antiga no primeiro uso
       await route(req, res, url)
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500
@@ -292,9 +265,13 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
     handle,
     /** Trabalho em andamento que não deve ser interrompido ao fechar (null = nenhum). */
     busy: (): string | null => trabalho,
-    /** Menu Dados → Importar base do app antigo. */
-    migrar: (caminhoXlsx: string) =>
-      exclusivo('Migração da base', () => servico.migrar(caminhoXlsx)),
+    /** Teste sem interação (RELATORIO_SMOKE_IMPORT): importa os arquivos de entrada/ de uma vez. */
+    importarPasta: () =>
+      exclusivo('Importação', async () => {
+        const r = await servico.base.importarPasta(dirs.entrada)
+        servico.base.salvar()
+        return r
+      }),
     shutdown: () => {},
   }
 }
@@ -304,10 +281,7 @@ export function relatorioApi({ dataRoot }: { dataRoot: string }): Plugin {
   return {
     name: 'relatorio-api',
     configureServer(server) {
-      const api = createRelatorioApi({
-        dataRoot,
-        basesAntigas: [path.join(dataRoot, 'dados', 'base.xlsx')],
-      })
+      const api = createRelatorioApi({ dataRoot })
       server.middlewares.use(async (req, res, next) => {
         if (!(await api.handle(req, res))) next()
       })

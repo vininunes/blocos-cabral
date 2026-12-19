@@ -10,7 +10,6 @@
  * - A data de cada mudança vem da 'Última ocorrência' do Bling ou, se vazia, da data do export.
  * - Proposta aprovada é ligada a um pedido do mesmo CNPJ (valor igual tem prioridade).
  * - Nota fiscal é ligada a um pedido do mesmo cliente com o mesmo valor (a nota não traz CNPJ).
- * - Colunas preenchidas pela equipe (motivo, comentário, pedido/datas corrigidos) nunca são sobrescritas.
  */
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -22,8 +21,8 @@ import {
   detectarTipo,
   lerContatos,
   lerNotasPdf,
+  limparOperacao,
   lerOrcamentos,
-  lerPrecos,
   lerVendas,
 } from './leitores'
 import type {
@@ -34,9 +33,6 @@ import type {
   ItemProposta,
   MetaVendas,
   Nota,
-  PeriodoPrecos,
-  PrecoCliente,
-  PrecoLido,
   Proposta,
   PropostaLida,
   Provisao,
@@ -46,8 +42,12 @@ import type {
 } from './tipos'
 import { chaveNome, fmtData, norm } from './utils'
 
-/** 2: provisão mensal (total do mês); a provisão antiga (R$/dia útil a partir de uma data) é descartada. */
-export const VERSAO_BASE = 2
+/**
+ * 2: provisão mensal (total do mês); a provisão antiga (R$/dia útil a partir de uma data) é descartada.
+ * 3: sem preços (tabela e arquivos do relatório de preços), sem motivo/comentário/correções do
+ *    Feedback nas propostas e com a operação das notas limpa do cabeçalho de página do PDF.
+ */
+export const VERSAO_BASE = 3
 
 export type Tabelas = {
   propostas: Proposta[]
@@ -60,8 +60,6 @@ export type Tabelas = {
   /** Quadro de projeção: metas do mês e valor total do pedido por cliente (dados da equipe). */
   metas: MetaVendas[]
   valoresPedido: ValorTotalPedido[]
-  /** Relatórios de preços (vendas por cliente/produto), um retrato por arquivo importado. */
-  precos: PrecoCliente[]
 }
 
 const MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -73,20 +71,6 @@ export type ArquivoEntrada = {
   nome: string
   conteudo: Uint8Array
   tipo?: TipoArquivo | ''
-  /** Relatório de preços: período do filtro usado no Bling (obrigatório para esse tipo). */
-  periodo?: PeriodoPrecos | null
-}
-
-const DIA_RE = /^\d{4}-\d{2}-\d{2}$/
-
-/** Valida o período informado para um relatório de preços. */
-export function validarPeriodoPrecos(p: PeriodoPrecos | null | undefined): PeriodoPrecos {
-  if (!p || !DIA_RE.test(p.de ?? '') || !DIA_RE.test(p.ate ?? ''))
-    throw new Error(
-      'informe o período (início e fim) do relatório de preços: o arquivo do Bling não traz datas'
-    )
-  if (p.de > p.ate) throw new Error('o início do período é depois do fim')
-  return { de: p.de, ate: p.ate }
 }
 
 /** Campos da equipe na tabela Clientes (a importação nunca sobrescreve). */
@@ -96,16 +80,6 @@ export type EdicaoCliente = Partial<Pick<Cliente, (typeof EDITAVEIS_CLIENTE)[num
 /** Chave do cliente: CNPJ/CPF ou, sem documento, o nome normalizado. */
 export const chaveCliente = (cnpj: string, nome: string) =>
   cnpj ? cnpj : `nome:${chaveNome(nome)}`
-
-/** Campos que a equipe edita na aba Feedback. */
-export const EDITAVEIS = [
-  'dt_aprovacao',
-  'dt_cancelamento',
-  'pedido',
-  'motivo',
-  'comentario',
-] as const
-export type EdicaoProposta = Partial<Pick<Proposta, (typeof EDITAVEIS)[number]>>
 
 const vazia = (): Tabelas => ({
   propostas: [],
@@ -117,8 +91,10 @@ const vazia = (): Tabelas => ({
   provisoes: [],
   metas: [],
   valoresPedido: [],
-  precos: [],
 })
+
+/** Tipos de arquivo que a base ainda importa (os de preços saíram na versão 3). */
+const TIPOS: readonly string[] = ['vendas', 'orcamentos', 'notas', 'contatos']
 
 /** Ordena (estável) por várias chaves; null vai para o fim, como no pandas. */
 export function ordenar<T>(linhas: T[], ...chaves: ((x: T) => string | number | null)[]): T[] {
@@ -158,9 +134,21 @@ export class Base {
   // ------------------------------------------------------------ persistência
 
   private carregar() {
-    const dados = JSON.parse(fs.readFileSync(this.caminho!, 'utf-8')) as Partial<Tabelas>
+    const dados = JSON.parse(fs.readFileSync(this.caminho!, 'utf-8')) as Partial<Tabelas> & {
+      versao?: number
+      precos?: unknown
+    }
+    delete dados.versao
+    delete dados.precos
     this.t = { ...vazia(), ...dados }
     this.t.provisoes = this.t.provisoes.filter(provisaoMensal)
+    this.t.arquivos = this.t.arquivos.filter((a) => TIPOS.includes(a.tipo))
+    for (const n of this.t.notas) n.operacao = limparOperacao(n.operacao)
+    for (const p of this.t.propostas as (Proposta & Record<string, unknown>)[]) {
+      delete p.motivo
+      delete p.comentario
+      delete p.editados
+    }
   }
 
   /** Grava em arquivo temporário e troca no fim: nunca deixa a base pela metade. */
@@ -257,17 +245,16 @@ export class Base {
       orcamentos: 1,
       notas: 2,
       contatos: 3,
-      precos: 4,
     }
     const fila = ordenar(
       arquivos.map((a) => ({ ...a, tipo: a.tipo || detectarTipo(a.nome, a.conteudo) })),
       (a) => ordem[a.tipo] ?? 9,
       (a) => a.nome
     )
-    for (const { nome, conteudo, tipo, periodo } of fila) {
+    for (const { nome, conteudo, tipo } of fila) {
       if (!tipo) {
         resumo.erros.push(
-          `${nome}: tipo não reconhecido (não parece um export de orçamentos, vendas, contatos ou vendas por cliente/produto do Bling, nem o PDF de notas)`
+          `${nome}: tipo não reconhecido (não parece um export de orçamentos, vendas ou contatos do Bling, nem o PDF de notas)`
         )
         continue
       }
@@ -280,17 +267,13 @@ export class Base {
         continue
       }
       let n: number
-      let periodoArquivo: PeriodoPrecos | undefined
       try {
         if (tipo === 'vendas') n = this.importarVendas(lerVendas(conteudo, nome))
         else if (tipo === 'orcamentos') {
           const { propostas, itens } = lerOrcamentos(conteudo, nome)
           n = this.importarOrcamentos(propostas, itens, resumo)
         } else if (tipo === 'contatos') n = this.importarContatos(lerContatos(conteudo))
-        else if (tipo === 'precos') {
-          periodoArquivo = validarPeriodoPrecos(periodo)
-          n = this.importarPrecos(lerPrecos(conteudo), h, periodoArquivo)
-        } else n = this.importarNotas(await lerNotasPdf(conteudo, nome))
+        else n = this.importarNotas(await lerNotasPdf(conteudo, nome))
       } catch (e) {
         // mostra o erro do arquivo e segue com os outros
         resumo.erros.push(`${nome}: ${e instanceof Error ? e.message : String(e)}`)
@@ -304,7 +287,6 @@ export class Base {
           importado_em: agora(),
           linhas: n,
           hash: h,
-          ...(periodoArquivo ? { periodo: periodoArquivo } : {}),
         },
       ]
       vistos.set(h, nome)
@@ -338,29 +320,6 @@ export class Base {
       (r) => r.pedido
     )
     return ids.size
-  }
-
-  /**
-   * Um relatório de preços vira um retrato do período informado. Reimportar o mesmo arquivo ou
-   * outro arquivo com o mesmo período troca o retrato anterior (o arquivo substituído sai da
-   * lista de arquivos).
-   */
-  private importarPrecos(lidas: PrecoLido[], hash: string, periodo: PeriodoPrecos) {
-    const mesmoPeriodo = new Set(
-      this.t.arquivos
-        .filter(
-          (a) =>
-            a.tipo === 'precos' && a.periodo?.de === periodo.de && a.periodo?.ate === periodo.ate
-        )
-        .map((a) => a.hash)
-    )
-    mesmoPeriodo.add(hash)
-    this.t.arquivos = this.t.arquivos.filter((a) => a.hash === hash || !mesmoPeriodo.has(a.hash))
-    this.t.precos = [
-      ...this.t.precos.filter((p) => !mesmoPeriodo.has(p.arquivo)),
-      ...lidas.map((l) => ({ ...l, arquivo: hash, ...periodo })),
-    ]
-    return lidas.length
   }
 
   private importarNotas(novas: Nota[]) {
@@ -435,8 +394,6 @@ export class Base {
           dt_entrega: null,
           nf: '',
           dt_faturamento: null,
-          motivo: '',
-          comentario: '',
           ult_ocorrencia: p.ult_ocorrencia,
           primeira_importacao: snap,
           ultima_atualizacao: snap,
@@ -460,26 +417,6 @@ export class Base {
       ...itens,
     ]
     return props.length
-  }
-
-  // ------------------------------------------------------------ feedback
-
-  /** Grava o que a equipe editou (motivo, comentário, datas, pedido) e refaz as ligações. */
-  editarPropostas(edicoes: Record<string, EdicaoProposta>) {
-    for (const p of this.propostas) {
-      const e = edicoes[p.proposta]
-      if (!e) continue
-      for (const c of EDITAVEIS) {
-        if (!(c in e)) continue
-        const v = e[c]
-        if (c === 'dt_aprovacao' || c === 'dt_cancelamento') p[c] = (v as Data | null) || null
-        else p[c] = String(v ?? '')
-        p.editados = [...new Set([...(p.editados ?? []), c])]
-      }
-    }
-    const ligacoes = this.ligar()
-    this.sincronizarClientes()
-    return ligacoes
   }
 
   // ------------------------------------------------------------ clientes
@@ -682,8 +619,8 @@ export class Base {
 
   /**
    * Tira um arquivo importado da base: refaz a base com os demais arquivos (na ordem em que
-   * foram importados, a partir das cópias em entrada/) e devolve o feedback e as correções
-   * manuais das propostas. A tabela Clientes é mantida (só ressincronizada).
+   * foram importados, a partir das cópias em entrada/). Clientes, provisões, metas e valores
+   * dos pedidos (dados da equipe) são mantidos; Clientes só é ressincronizada.
    */
   async desfazerImportacao(hash: string, pastaEntrada: string) {
     const alvo = this.t.arquivos.find((a) => a.hash === hash)
@@ -707,21 +644,11 @@ export class Base {
     const nova = new Base()
     for (const { a, conteudo } of conteudos) {
       await nova.importar(
-        [{ nome: a.arquivo, conteudo: conteudo!, tipo: a.tipo, periodo: a.periodo }],
+        [{ nome: a.arquivo, conteudo: conteudo!, tipo: a.tipo }],
         true
       )
       const reg = nova.t.arquivos.find((x) => x.hash === a.hash)
       if (reg) reg.importado_em = a.importado_em
-    }
-    // feedback (motivo/comentário) e correções feitas à mão voltam para as propostas
-    const antes = new Map(this.propostas.map((p) => [p.proposta, p]))
-    for (const p of nova.propostas) {
-      const v = antes.get(p.proposta)
-      if (!v) continue
-      p.motivo = v.motivo
-      p.comentario = v.comentario
-      for (const c of v.editados ?? []) (p as Record<string, unknown>)[c] = v[c as keyof Proposta]
-      if (v.editados?.length) p.editados = [...v.editados]
     }
     nova.ligar()
     this.t = {

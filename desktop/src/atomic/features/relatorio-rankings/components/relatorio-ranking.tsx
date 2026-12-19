@@ -2,12 +2,11 @@ import { useMemo, useState } from 'react'
 
 import type { RespostaRelatorio, Tabela } from '@server/relatorio/api-tipos'
 import { fmtMoeda, fmtMoedaCurta } from '@server/relatorio/utils'
-import { BarChart3, Sparkles, Table2 } from 'lucide-react'
+import { BarChart3, Table2 } from 'lucide-react'
 
 import { PageActionSearch } from '@/atomic/components/page-actions/page-action-search'
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
-import { RelatorioEstimadores } from '@/atomic/features/relatorio-estimadores/components/relatorio-estimadores'
 import { GraficoMoldura } from '@/atomic/features/relatorio-graficos/components/grafico-moldura'
 import {
   GraficoRanking,
@@ -19,8 +18,8 @@ import { COR } from '@/atomic/features/relatorio-graficos/constants/grafico'
 
 import { filtrarTabela } from '@/atomic/features/relatorio-tabela/helpers/filtrar-tabela'
 
-export type Ranking = 'vendedores' | 'clientes' | 'produtos' | 'cidades'
-type Vista = 'tabela' | 'grafico' | 'estimadores'
+export type Ranking = 'vendedores' | 'clientes' | 'produtos'
+type Vista = 'tabela' | 'grafico'
 const MAX_GRAFICO = 20
 
 /** O que a busca encontra em cada ranking. */
@@ -28,14 +27,12 @@ const BUSCA: Record<Ranking, string> = {
   vendedores: 'Buscar vendedor',
   clientes: 'Buscar cliente ou cidade',
   produtos: 'Buscar produto',
-  cidades: 'Buscar cidade',
 }
 
 const TITULO: Record<Ranking, string> = {
   vendedores: 'vendedores',
   clientes: 'clientes',
   produtos: 'produtos',
-  cidades: 'cidades',
 }
 
 /** Itens do gráfico: os primeiros do ranking (coluna de valor de A e a de B, renomeada). */
@@ -49,7 +46,7 @@ function itensGrafico(t: Tabela, colValor: string): ItemRanking[] {
   }))
 }
 
-/** Vendedores, Clientes, Produtos e Cidades: Tabela | Gráfico (Clientes: + Estimadores). */
+/** Vendedores, Clientes e Produtos: Tabela | Gráfico. */
 export function RelatorioRanking({ rel, ranking }: { rel: RespostaRelatorio; ranking: Ranking }) {
   const [vista, setVista] = useState<Vista>('tabela')
   const [busca, setBusca] = useState('')
@@ -59,9 +56,6 @@ export function RelatorioRanking({ rel, ranking }: { rel: RespostaRelatorio; ran
   const abas = [
     { value: 'tabela', label: 'Tabela', icon: <Table2 className="size-3.5" /> },
     { value: 'grafico', label: 'Gráfico', icon: <BarChart3 className="size-3.5" /> },
-    ...(ranking === 'clientes'
-      ? [{ value: 'estimadores', label: 'Estimadores', icon: <Sparkles className="size-3.5" /> }]
-      : []),
   ]
   const itens = itensGrafico(t, colValor)
 
@@ -73,9 +67,7 @@ export function RelatorioRanking({ rel, ranking }: { rel: RespostaRelatorio; ran
           <PageActionSearch
             value={busca}
             onChange={setBusca}
-            placeholder={
-              vista === 'estimadores' ? 'Buscar cliente, grupo ou segmento' : BUSCA[ranking]
-            }
+            placeholder={BUSCA[ranking]}
             className="w-72"
           />
         )}
@@ -98,7 +90,7 @@ export function RelatorioRanking({ rel, ranking }: { rel: RespostaRelatorio; ran
               nomeB={null}
               formatar={fmtMoeda}
               formatarCurto={fmtMoedaCurta}
-              cor={ranking === 'cidades' ? COR.verde : COR.azul}
+              cor={COR.azul}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
@@ -107,7 +99,6 @@ export function RelatorioRanking({ rel, ranking }: { rel: RespostaRelatorio; ran
           )}
         </GraficoMoldura>
       )}
-      {vista === 'estimadores' && <RelatorioEstimadores busca={busca} />}
     </div>
   )
 }

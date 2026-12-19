@@ -57,9 +57,8 @@ describe('carteira em processo', () => {
       saida: path.join(raiz, 'saida'),
     }
     const s = criarServico(pastas)
-    await s.pronto
     for (const a of arquivos()) guardarEmEntrada(pastas.entrada, a.nome, a.conteudo)
-    await s.importarPasta()
+    await s.base.importarPasta(pastas.entrada)
     const r = await s.exportarCarteira({
       tipo: 'Mês',
       ancora: '2026-10-16',

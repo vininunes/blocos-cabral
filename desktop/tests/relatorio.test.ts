@@ -96,17 +96,31 @@ describe('importação', () => {
     expect(p['25023'].historico).toContain('Rascunho -> Não aprovado')
   })
 
-  it('feedback é preservado na reimportação', async () => {
+  it('base da versão 2 é limpa ao abrir (preços, feedback e operação das notas)', async () => {
     const arq = path.join(tmp(), 'base.json')
     const b = new Base(arq)
     await b.importar(arquivos())
-    b.editarPropostas({ '25010': { motivo: 'Preço', comentario: 'Cliente achou caro' } })
     b.salvar()
+    const v2 = JSON.parse(fs.readFileSync(arq, 'utf-8'))
+    v2.versao = 2
+    v2.precos = [{ produto: 'X', preco: 1 }]
+    v2.arquivos.push({ arquivo: 'relatorio_24_11_2026.csv', tipo: 'precos', linhas: 1, hash: 'h' })
+    v2.propostas[0].motivo = 'Preço'
+    v2.propostas[0].comentario = 'caro'
+    v2.propostas[0].editados = ['motivo']
+    const op = v2.notas[0].operacao
+    v2.notas[0].operacao = `${op} 06/11/26, 13:44 Notas Fiscais por Operação - Bling https://www.bling.com.br/relatorio.notas.fiscais.operacao.php 1/21`
+    fs.writeFileSync(arq, JSON.stringify(v2))
+
     const b2 = new Base(arq)
-    await b2.importar(arquivos(), true)
-    const p = b2.propostas.find((x) => x.proposta === '25010')!
-    expect([p.motivo, p.comentario]).toEqual(['Preço', 'Cliente achou caro'])
-    expect(['Preço', 'Não informado']).toContain(new Relatorio(b2, SEMANA).motivos().linhas[0][0])
+    expect('precos' in b2.t).toBe(false)
+    expect(b2.t.arquivos.map((a) => a.tipo)).not.toContain('precos')
+    expect(b2.propostas[0]).not.toHaveProperty('motivo')
+    expect(b2.propostas[0]).not.toHaveProperty('comentario')
+    expect(b2.propostas[0]).not.toHaveProperty('editados')
+    expect(b2.notas[0].operacao).toBe(op)
+    b2.salvar()
+    expect(JSON.parse(fs.readFileSync(arq, 'utf-8')).versao).toBe(3)
   })
 
   it('identifica o arquivo pelo conteúdo', async () => {

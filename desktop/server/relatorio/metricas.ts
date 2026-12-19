@@ -29,7 +29,6 @@ export const DIMENSOES = {
   Clientes: ['cliente', 'Cliente'],
   Vendedores: ['vendedor', 'Vendedor'],
   Produtos: ['produto', 'Produto'],
-  Cidades: ['cidade', 'Cidade'],
 } as const
 export type Dimensao = keyof typeof DIMENSOES
 
@@ -48,8 +47,6 @@ export type Registro = {
   cidade: string
   vendedor: string
   info: string
-  motivo: string
-  comentario: string
   ref: string
 }
 
@@ -92,17 +89,6 @@ export class KPI {
 
 const entre = (d: Dia | null, ini: Dia, fim: Dia) => d !== null && d >= ini && d <= fim
 
-/** Lista por trás de indicadores: título da aba, indicadores que ela alimenta e os registros. */
-export type BaseIndicador = { titulo: string; indicadores: string[]; tabela: Tabela }
-
-/** Tira as colunas sem nenhum valor (ex.: Motivo/Comentário numa lista de notas). */
-function semColunasVazias(t: Tabela): Tabela {
-  const manter = t.colunas.map((_, j) => t.linhas.some((l) => l[j] !== null && l[j] !== ''))
-  return {
-    colunas: t.colunas.filter((_, j) => manter[j]),
-    linhas: t.linhas.map((l) => l.filter((_, j) => manter[j])),
-  }
-}
 const soma = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
 /** A - B e A / B - 1 (null quando B <= 0). */
@@ -210,8 +196,6 @@ export class Relatorio {
           cidade: n.cidade,
           vendedor: n.vendedor,
           info: n.pedido ? `ped. ${n.pedido}` : 'sem pedido',
-          motivo: '',
-          comentario: '',
           ref: n.pedido,
         }))
     }
@@ -232,8 +216,6 @@ export class Relatorio {
             cidade: cidadeDe(p),
             vendedor: p.vendedor,
             info: `NF ${n.nf}`,
-            motivo: '',
-            comentario: '',
             ref: p.pedido,
           }
         })
@@ -248,8 +230,6 @@ export class Relatorio {
       cidade: cidadeDe(r),
       vendedor: r.vendedor,
       info,
-      motivo: r.motivo,
-      comentario: r.comentario,
       ref: r.proposta,
     })
     if (status === C.APROVADO) {
@@ -380,73 +360,6 @@ export class Relatorio {
       tabela: { ...todos, linhas: [] },
       explicacao: `Propostas com status '${f}' ainda não geraram pedido.`,
     }
-  }
-
-  /**
-   * Registros do período A por trás dos indicadores (aba Indicadores): cada lista e os nomes
-   * dos indicadores calculados a partir dela.
-   */
-  basesIndicadores(): BaseIndicador[] {
-    const lista = (st: string) => semColunasVazias(this.lista(st))
-    if (this.filtro !== TODOS) {
-      const nomes = this.kpis().map((k) => k.nome)
-      const r: BaseIndicador[] = [
-        { titulo: this.filtro, indicadores: nomes, tabela: lista(this.filtro) },
-      ]
-      if (this.filtro === C.ENTREGUE)
-        r.push({
-          titulo: 'Aguardando nota',
-          indicadores: ['Aguardando nota'],
-          tabela: this.aguardandoNota(),
-        })
-      return r
-    }
-    const { inicio, fim } = this.p
-    const emitidas: Tabela = {
-      colunas: ['Proposta', 'Cliente', 'Vendedor', 'Valor', 'Criação', 'Status'],
-      linhas: desc(
-        this.props.filter((r) => entre(r.data, inicio, fim)),
-        (r) => r.valor
-      ).map((r) => [r.proposta, r.cliente, r.vendedor, r.valor, r.data, r.status]),
-    }
-    return [
-      {
-        titulo: 'Notas emitidas',
-        indicadores: [
-          'Faturamento (notas)',
-          'Notas emitidas',
-          'Ticket médio por nota',
-          'Clientes faturados',
-        ],
-        tabela: lista(C.FATURADO),
-      },
-      {
-        titulo: 'Pedidos entregues',
-        indicadores: ['Entregue (pedidos)', 'Pedidos entregues'],
-        tabela: lista(C.ENTREGUE),
-      },
-      {
-        titulo: 'Vendas aprovadas',
-        indicadores: ['Vendas aprovadas', 'Taxa de aprovação'],
-        tabela: lista(C.APROVADO),
-      },
-      { titulo: 'Propostas emitidas', indicadores: ['Propostas emitidas'], tabela: emitidas },
-      {
-        titulo: 'Cancelamentos',
-        indicadores: ['Propostas canceladas', 'Taxa de aprovação'],
-        tabela: lista(C.CANCELADO),
-      },
-      {
-        titulo: 'Carteira em processo',
-        indicadores: ['Carteira em processo'],
-        tabela: lista(C.PROCESSO),
-      },
-      {
-        titulo: 'Aguardando nota',
-        indicadores: ['Aguardando nota'],
-        tabela: this.aguardandoNota(),
-      },
-    ]
   }
 
   /**
@@ -800,7 +713,7 @@ export class Relatorio {
           c.filter((x) => x.info.startsWith(C.ENTREGUE) || x.info.startsWith(C.FATURADO)).length,
           media(dias),
         ]
-      else if (st === C.CANCELADO) extra = [c.filter((x) => x.motivo === '').length, media(dias)]
+      else if (st === C.CANCELADO) extra = [media(dias)]
       else {
         const idade = c.filter((x) => x.criacao !== null).map((x) => difDias(per.fim, x.criacao!))
         extra = [idade.filter((d) => d > 30).length, media(idade)]
@@ -839,7 +752,6 @@ export class Relatorio {
         'Valor perdido',
         'Ticket médio',
         'Clientes',
-        'Sem motivo informado',
         'Dias médios até cancelar',
       ],
       [C.PROCESSO]: [
@@ -853,6 +765,7 @@ export class Relatorio {
     }[st]!
     const fmts: FormatoKpi[] = ['int', 'moeda', 'moeda', 'int', 'int', 'dias']
     if (st === C.ENTREGUE) fmts[5] = 'moeda'
+    if (st === C.CANCELADO) fmts.splice(4, 1)
     const inverso = st === C.CANCELADO
     return nomes.map(
       (n, i) =>
@@ -1057,22 +970,6 @@ export class Relatorio {
     return this.comAnterior({ colunas: ['Cliente', 'Cidade', 'Qtd', 'Valor'], linhas }, 'cliente')
   }
 
-  cidades(n = 10): Tabela {
-    const g = agrupar(
-      this.conjunto(this.focoOuFaturado()),
-      (x) => x.cidade,
-      () => ({ q: 0, v: 0 }),
-      (s, x) => {
-        s.q++
-        s.v += x.valor
-      }
-    )
-    const linhas = desc([...g.entries()], ([, s]) => s.v)
-      .slice(0, n)
-      .map(([k, s]) => [k, s.q, s.v])
-    return this.comAnterior({ colunas: ['Cidade', 'Qtd', 'Valor'], linhas }, 'cidade')
-  }
-
   produtos(n = 10): Tabela {
     const st = this.focoOuFaturado()
     const g = agrupar(
@@ -1117,22 +1014,6 @@ export class Relatorio {
     }
   }
 
-  motivos(): Tabela {
-    const g = agrupar(
-      this.conjunto(C.CANCELADO),
-      (x) => x.motivo || 'Não informado',
-      () => ({ q: 0, v: 0 }),
-      (s, x) => {
-        s.q++
-        s.v += x.valor
-      }
-    )
-    return {
-      colunas: ['Motivo', 'Qtd', 'Valor'],
-      linhas: desc([...g.entries()], ([, s]) => s.q).map(([k, s]) => [k, s.q, s.v]),
-    }
-  }
-
   lista(status?: string, n?: number): Tabela {
     const st = status ?? this.focoOuFaturado()
     let c = desc(this.conjunto(st), (x) => x.valor)
@@ -1145,17 +1026,8 @@ export class Relatorio {
       [C.PROCESSO]: ['Proposta', 'Criação', 'Idade'],
     }[st]!
     return {
-      colunas: [rot[0], 'Cliente', 'Vendedor', 'Valor', rot[1], rot[2], 'Motivo', 'Comentário'],
-      linhas: c.map((x) => [
-        x.chave,
-        x.cliente,
-        x.vendedor,
-        x.valor,
-        x.data,
-        x.info,
-        x.motivo,
-        x.comentario,
-      ]),
+      colunas: [rot[0], 'Cliente', 'Vendedor', 'Valor', rot[1], rot[2]],
+      linhas: c.map((x) => [x.chave, x.cliente, x.vendedor, x.valor, x.data, x.info]),
     }
   }
 
@@ -1198,7 +1070,6 @@ export class Relatorio {
       Vendedores: this.renomear(this.vendedores()),
       Clientes: this.renomear(this.clientes(50)),
       Produtos: this.renomear(this.produtos(50)),
-      Cidades: this.renomear(this.cidades(50)),
     }
     if (!this.compara) {
       delete t.Acumulado
@@ -1212,7 +1083,6 @@ export class Relatorio {
       t.Notas = this.lista(C.FATURADO)
     } else {
       t.Detalhamento = this.lista()
-      if (this.filtro === C.CANCELADO) t.Motivos = this.motivos()
       if (this.filtro === C.ENTREGUE) t['Aguardando nota'] = this.aguardandoNota()
     }
     return t

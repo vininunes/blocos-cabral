@@ -15,7 +15,6 @@ const COM_DADOS = [
   'tests/paridade.test.ts',
   'tests/relatorio.test.ts',
   'tests/exportacao.test.ts',
-  'tests/migracao.test.ts',
   'tests/banco.test.ts',
   'tests/provisao.test.ts',
 ]

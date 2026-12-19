@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 
-import type { PeriodoPrecos, RespostaImportacao, TipoArquivo } from '@server/relatorio/api-tipos'
+import type { RespostaImportacao, TipoArquivo } from '@server/relatorio/api-tipos'
 import {
   CircleAlert,
   CircleCheck,
   FileUp,
-  FolderInput,
   Info,
   LoaderCircle,
   TriangleAlert,
@@ -15,7 +14,6 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/atomic/base-components/button'
-import { DatePicker } from '@/atomic/base-components/date-picker'
 import {
   Dialog,
   DialogContent,
@@ -29,8 +27,6 @@ import Tooltip from '@/atomic/base-components/tooltip'
 
 import { Dropzone } from '@/atomic/components/dropzone'
 
-import { dateParaDia, diaParaDate } from '@/atomic/features/relatorio-filtros/helpers/datas'
-
 import { cn } from '@/lib/tailwind/utils'
 
 import { verificarArquivo } from '../api/http-relatorio-importacao'
@@ -42,9 +38,8 @@ const FORMATOS: Record<TipoArquivo, string> = {
   vendas: '.csv',
   notas: '.pdf',
   contatos: '.csv',
-  precos: '.csv',
 }
-const TODOS: TipoArquivo[] = ['orcamentos', 'vendas', 'notas', 'contatos', 'precos']
+const TODOS: TipoArquivo[] = ['orcamentos', 'vendas', 'notas', 'contatos']
 
 /** Um arquivo escolhido, com o que a API identificou antes de importar. */
 type Escolhido = {
@@ -55,23 +50,13 @@ type Escolhido = {
   tipo: TipoArquivo | null
   importadoComo: string | null
   falhou: boolean
-  /** Relatório de preços: período do filtro usado no Bling (o arquivo não traz datas). */
-  de: string | null
-  ate: string | null
 }
 
 type Situacao =
   | { vai: true }
   | {
       vai: false
-      aviso:
-        | 'verificando'
-        | 'falha'
-        | 'naoReconhecido'
-        | 'outroTipo'
-        | 'jaImportado'
-        | 'semPeriodo'
-        | 'periodoInvalido'
+      aviso: 'verificando' | 'falha' | 'naoReconhecido' | 'outroTipo' | 'jaImportado'
     }
   | { vai: false; aviso: 'repetido'; de: string }
 
@@ -84,10 +69,6 @@ function situacoes(lista: Escolhido[], tipos: TipoArquivo[]): Situacao[] {
     if (!e.tipo) return { vai: false, aviso: 'naoReconhecido' }
     if (!tipos.includes(e.tipo)) return { vai: false, aviso: 'outroTipo' }
     if (e.importadoComo) return { vai: false, aviso: 'jaImportado' }
-    if (e.tipo === 'precos') {
-      if (!e.de || !e.ate) return { vai: false, aviso: 'semPeriodo' }
-      if (e.de > e.ate) return { vai: false, aviso: 'periodoInvalido' }
-    }
     const igual = vistos.get(e.conteudo)
     if (igual) return { vai: false, aviso: 'repetido', de: igual }
     vistos.set(e.conteudo, e.nome)
@@ -153,12 +134,10 @@ function LinhaArquivo({
   e,
   s,
   remover,
-  mudarPeriodo,
 }: {
   e: Escolhido
   s: Situacao
   remover: () => void
-  mudarPeriodo: (p: Partial<Pick<Escolhido, 'de' | 'ate'>>) => void
 }) {
   const { t } = useTranslation()
   const tipoCurto = (tipo: TipoArquivo) => t(`relatorioImportacao.tipoCurto.${tipo}`)
@@ -173,13 +152,8 @@ function LinhaArquivo({
       aviso = t('relatorioImportacao.jaImportado', { nome: e.importadoComo })
     else if (s.aviso === 'repetido')
       aviso = t('relatorioImportacao.repetidoSelecao', { nome: s.de })
-    else if (s.aviso === 'semPeriodo') aviso = t('relatorioImportacao.semPeriodo')
-    else if (s.aviso === 'periodoInvalido') aviso = t('relatorioImportacao.periodoInvalido')
   }
-  // falta só o período: o aviso é um pedido (não um erro) e os campos ficam logo abaixo
-  const pedePeriodo = !s.vai && (s.aviso === 'semPeriodo' || s.aviso === 'periodoInvalido')
-  const alerta = !s.vai && s.aviso !== 'verificando' && !pedePeriodo
-  const comPeriodo = e.tipo === 'precos' && !e.importadoComo && !e.verificando
+  const alerta = !s.vai && s.aviso !== 'verificando'
   return (
     <li className="flex items-start gap-2 px-3 py-2 text-sm">
       {s.vai || !alerta ? (
@@ -205,26 +179,6 @@ function LinhaArquivo({
             {aviso}
           </p>
         )}
-        {comPeriodo && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">{t('relatorioImportacao.periodo')}</span>
-            <DatePicker
-              fixedWeeks
-              format="DD/MM/YYYY"
-              buttonClassName="h-7 w-36 text-xs"
-              value={diaParaDate(e.de)}
-              onChange={(d) => mudarPeriodo({ de: dateParaDia(d) })}
-            />
-            <span className="text-muted-foreground">{t('relatorioImportacao.periodoAte')}</span>
-            <DatePicker
-              fixedWeeks
-              format="DD/MM/YYYY"
-              buttonClassName="h-7 w-36 text-xs"
-              value={diaParaDate(e.ate)}
-              onChange={(d) => mudarPeriodo({ ate: dateParaDia(d) })}
-            />
-          </div>
-        )}
       </div>
       <Tooltip text={t('relatorioImportacao.remover')}>
         <Button variant="ghost" size="icon" className="size-6 shrink-0" onClick={remover}>
@@ -244,13 +198,10 @@ export function RelatorioImportacaoDialog({
   variante = 'default',
   tipos = TODOS,
   rotulo,
-  pasta = true,
 }: {
   variante?: 'default' | 'outline'
   tipos?: TipoArquivo[]
   rotulo?: string
-  /** Mostrar "Ler pasta entrada/". */
-  pasta?: boolean
 }) {
   const { t } = useTranslation()
   const [aberto, setAberto] = useState(false)
@@ -279,8 +230,6 @@ export function RelatorioImportacaoDialog({
           tipo: null,
           importadoComo: null,
           falhou: false,
-          de: null,
-          ate: null,
         },
       ])
       void (async () => {
@@ -356,7 +305,6 @@ export function RelatorioImportacaoDialog({
                     e={e}
                     s={sits[i]}
                     remover={() => setLista((l) => l.filter((x) => x.id !== e.id))}
-                    mudarPeriodo={(p) => atualizar(e.id, p)}
                   />
                 ))}
               </ul>
@@ -382,18 +330,6 @@ export function RelatorioImportacaoDialog({
             <Button onClick={() => fechar(false)}>{t('relatorioImportacao.fechar')}</Button>
           ) : (
             <>
-              {pasta && (
-                <Tooltip text={t('relatorioImportacao.lerPastaAjuda')}>
-                  <Button
-                    variant="outline"
-                    disabled={importar.isPending}
-                    onClick={() => importar.mutate('pasta')}
-                  >
-                    <FolderInput className="size-4" />
-                    {t('relatorioImportacao.lerPasta')}
-                  </Button>
-                </Tooltip>
-              )}
               <Button variant="outline" onClick={() => fechar(false)}>
                 {t('relatorioImportacao.cancelar')}
               </Button>
@@ -405,10 +341,6 @@ export function RelatorioImportacaoDialog({
                       nome: e.nome,
                       tipo: e.tipo!,
                       conteudo: e.conteudo!,
-                      periodo:
-                        e.tipo === 'precos'
-                          ? ({ de: e.de!, ate: e.ate! } satisfies PeriodoPrecos)
-                          : null,
                     })),
                   })
                 }

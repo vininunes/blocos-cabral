@@ -19,9 +19,8 @@ beforeAll(async () => {
     saida: path.join(raiz, 'saida'),
   }
   s = criarServico(pastas)
-  await s.pronto
   for (const a of arquivos()) guardarEmEntrada(pastas.entrada, a.nome, a.conteudo)
-  await s.importarPasta()
+  await s.base.importarPasta(pastas.entrada)
 })
 
 const consulta = (

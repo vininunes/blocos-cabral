@@ -11,30 +11,18 @@ Python/Streamlit, que foi removido do repositório.
    período comum, usado no relatório) e as tabelas da base — Propostas, Itens das propostas,
    Pedidos, Notas, Clientes e Arquivos importados. Cada tabela importa o seu arquivo do Bling
    (orçamentos CSV, vendas CSV, PDF de notas, contatos CSV); em Arquivos importados dá para
-   importar qualquer um, ler a pasta entrada/ e **desfazer** uma importação. Arquivos repetidos
+   importar qualquer um e **desfazer** uma importação. Arquivos repetidos
    são reconhecidos pelo conteúdo.
    - **Clientes**: um por CNPJ/CPF (sem documento, pelo nome), montados dos dados e completados
      pelo CSV de Contatos do Bling. A equipe preenche grupo econômico, segmento, situação e
-     observações. Estimador **Curva ABC / potencial** por grupo econômico: A até 80% do
+     observações. Classe **Curva ABC** por grupo econômico: A até 80% do
      faturamento, B até 95%, C o resto; tendência (90 dias x 90 anteriores) e potencial
      (propostas em aberto + pedidos aguardando nota).
 2. Escolher tipo de período, status e **Comparar com**; as setas ‹ › andam de período.
-3. Abas: Visão geral, Pedidos, Vendedores, Clientes, Produtos, Cidades, Detalhamento e
-   **Feedback** (motivo, comentário, datas e pedido ligado; **Salvar feedback** grava na base).
+3. Abas: Indicadores, Visão geral, Pedidos, Acompanhamento, Vendedores, Clientes, Produtos,
+   Provisão e Detalhamento.
 4. **Exportar**: PowerPoint e Excel do relatório na tela e a base completa em .xlsx — ficam
    em `saida/` (o aviso tem **Abrir** e **Mostrar na pasta**).
-
-### Base do app antigo
-
-No primeiro uso (sem `dados/base.json`), o app procura a `base.xlsx` do app Python e a
-converte, com o feedback e os exports de `entrada/`:
-
-- Windows: `%LOCALAPPDATA%\RelatorioBlocosCabral\dados\base.xlsx` (instalação antiga)
-- macOS: `~/Desktop/blocos-cabral/dados/base.xlsx`
-- qualquer sistema: `dados/base.xlsx` dentro da pasta de dados do app
-
-Para trazer outra planilha depois: menu **Dados → Importar base do app antigo (base.xlsx)…**
-(substitui a base atual, com confirmação).
 
 ```
 desktop/
@@ -67,12 +55,13 @@ A base fica em `dados/base.json`. Os testes conferem os números de duas formas:
   dados de B, sem comparação).
 - `tests/banco.test.ts`: tabela Clientes, curva ABC, grupo econômico, CSV de contatos e
   desfazer importação (a base fica igual à de nunca ter importado o arquivo).
-- `tests/migracao.test.ts`: `tests/golden/base1-legado.xlsx` (base do app antigo, com
-  feedback) migrada igual, campo a campo.
+- `tests/leitor-notas.test.ts`: cabeçalho e rodapé de página do PDF de notas (operação e
+  linhas cortadas na troca de página).
 - `tests/paridade.test.ts`: compara com um gabarito congelado (`tests/golden/*.json`): as
   tabelas da base e 192 relatórios (7 períodos × 4 modos de comparação × 6 status, mais a
   base com todos os exports). Se uma regra mudar de propósito, o gabarito precisa ser
-  atualizado junto.
+  atualizado junto. O que saiu do app depois do gabarito (Feedback/motivos e a análise por
+  cidade) é ignorado na comparação.
 
 Empates em rankings são desempatados pelo nome.
 

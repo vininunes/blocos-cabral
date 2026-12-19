@@ -20,7 +20,7 @@ import { RelatorioTabela } from '@/atomic/features/relatorio-tabela/components/r
 
 import { COR } from '@/atomic/features/relatorio-graficos/constants/grafico'
 
-const DIMENSOES: Dimensao[] = ['Clientes', 'Vendedores', 'Produtos', 'Cidades']
+const DIMENSOES: Dimensao[] = ['Clientes', 'Vendedores', 'Produtos']
 const col = (t: Tabela, nome: string) => t.linhas.map((l) => l[t.colunas.indexOf(nome)])
 const fmtInt = (v: number) => fmtNum(v)
 const eixoMil = (v: number) => `R$ ${fmtNum(v / 1000)} mil`
@@ -154,7 +154,7 @@ function AltasQuedas({ rel }: { rel: RespostaRelatorio }) {
   )
 }
 
-/** Aba Visão geral: curva A x B, altas e quedas, evolução, funil e motivos. */
+/** Aba Visão geral: curva A x B, altas e quedas, evolução e funil. */
 export function RelatorioVisaoGeral({ rel }: { rel: RespostaRelatorio }) {
   const ev = rel.evolucao
   const eixo = ev.colunas[0]
@@ -219,18 +219,6 @@ export function RelatorioVisaoGeral({ rel }: { rel: RespostaRelatorio }) {
             formatar={fmtMoeda}
             formatarCurto={fmtMoedaCurta}
             cor={rel.filtro === 'Cancelado' ? COR.vermelho : COR.azul}
-          />
-        </GraficoMoldura>
-      )}
-      {rel.motivos && (
-        <GraficoMoldura altura={200} titulo="Motivos de cancelamento">
-          <GraficoBarras
-            barras={rel.motivos.linhas.map((l) => ({
-              rotulo: String(l[0]),
-              valor: l[1] as number,
-            }))}
-            formatar={fmtInt}
-            cor={COR.vermelho}
           />
         </GraficoMoldura>
       )}

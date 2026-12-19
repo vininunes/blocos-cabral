@@ -10,7 +10,6 @@ import {
   FileText,
   ListTree,
   Receipt,
-  Tags,
 } from 'lucide-react'
 
 import { Loading } from '@/atomic/base-components/loading'
@@ -30,7 +29,6 @@ const ICONES: Record<Aba, typeof Database> = {
   itensPropostas: ListTree,
   pedidos: ClipboardList,
   notas: Receipt,
-  precos: Tags,
   clientes: Building2,
   arquivos: FileStack,
 }
@@ -39,7 +37,6 @@ const ORDEM: Aba[] = [
   'itensPropostas',
   'pedidos',
   'notas',
-  'precos',
   'clientes',
   'arquivos',
 ]

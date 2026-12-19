@@ -1,6 +1,10 @@
 /**
  * Regressão dos números: tests/golden/*.json é um gabarito congelado (conferido com o Bling)
  * com a base e os relatórios esperados. Mesma base, mesmos cenários, mesmos números.
+ *
+ * Saíram do app depois do gabarito (enxugamento, etapa 1): Feedback (motivo, comentário e o
+ * indicador "Sem motivo informado") e a análise por cidade (ranking e dimensão Cidades das
+ * altas e quedas). O gabarito é comparado sem essas partes; todo o resto continua igual.
  */
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
@@ -78,9 +82,26 @@ function ranking(t: TabelaPy | Tabela, coluna: string) {
 }
 const RANKINGS: Record<string, string> = {
   clientes: 'Valor',
-  cidades: 'Valor',
   produtos: 'Valor',
-  motivos: 'Qtd',
+}
+
+const COLUNAS_REMOVIDAS = ['Motivo', 'Comentário', 'motivo', 'comentario']
+const KPIS_REMOVIDOS = ['Sem motivo informado']
+
+/** Tira do gabarito o que saiu do app (colunas de feedback em qualquer tabela). */
+function semRemovidos(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(semRemovidos)
+  if (!x || typeof x !== 'object') return x
+  const o = x as Record<string, unknown>
+  if (Array.isArray(o.colunas) && Array.isArray(o.linhas)) {
+    const manter = (o.colunas as string[]).map((c) => !COLUNAS_REMOVIDAS.includes(c))
+    return {
+      ...o,
+      colunas: (o.colunas as string[]).filter((_, j) => manter[j]),
+      linhas: (o.linhas as unknown[][]).map((l) => l.filter((_, j) => manter[j])),
+    }
+  }
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, semRemovidos(v)]))
 }
 
 function conferirBase(b: Base, g: Golden) {
@@ -92,7 +113,7 @@ function conferirBase(b: Base, g: Golden) {
     ['itensPropostas', b.itensPropostas],
   ]
   for (const [nome, registros] of tabelas) {
-    const esperado = g.base[nome] as TabelaPy
+    const esperado = semRemovidos(g.base[nome]) as TabelaPy
     expect(diferencas(comoTabela(registros, esperado.colunas), esperado), nome).toEqual([])
   }
   expect(b.cobertura()).toEqual(g.base.cobertura)
@@ -103,7 +124,15 @@ function conferirCenario(b: Base, c: Cenario) {
   const [a, bb] = comparacao(p, c.modo, b.cobertura()[1]!)
   expect(diferencas(JSON.parse(JSON.stringify([a, bb])), [c.a, c.b]), 'períodos').toEqual([])
   const r = new Relatorio(b, a, c.filtro, bb, c.modo)
-  const g = c.rel
+  const g = semRemovidos(c.rel) as Cenario['rel']
+  delete g.cidades
+  delete g.motivos
+  delete (g.variacoes as Record<string, unknown>).Cidades
+  g.kpis = (g.kpis as { nome: string }[]).filter((k) => !KPIS_REMOVIDOS.includes(k.nome))
+  g.grupos = (g.grupos as [string, string[]][]).map(([t, ks]) => [
+    t,
+    ks.filter((k) => !KPIS_REMOVIDOS.includes(k)),
+  ])
   const pf = r.pedidosFiltrados()
   const obtido: Record<string, unknown> = {
     nomeA: r.nomeA,
@@ -115,10 +144,8 @@ function conferirCenario(b: Base, c: Cenario) {
     evolucao: r.evolucao(),
     vendedores: r.vendedores(),
     clientes: r.clientes(50),
-    cidades: r.cidades(50),
     produtos: r.produtos(50),
     funil: r.funil(),
-    motivos: r.motivos(),
     lista: ordenada(r.lista()),
     aguardandoNota: ordenada(r.aguardandoNota()),
     pedidosFiltrados: pf.tabela,

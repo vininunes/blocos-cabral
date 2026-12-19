@@ -2,13 +2,10 @@ import { useMemo, useState } from 'react'
 
 import type { RespostaRelatorio } from '@server/api/api-tipos'
 import { fmtMoeda, fmtNum, fmtPct } from '@server/nucleo/utils'
-import { LineChart, Target } from 'lucide-react'
-
-import { Button } from '@/atomic/base-components/button'
+import { Target } from 'lucide-react'
 
 import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty-state'
 import { PageActionSearch } from '@/atomic/components/page-actions/page-action-search'
-import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
 import {
   GraficoAcumulado,
@@ -21,7 +18,6 @@ import { filtrarTabela } from '@/shared/tabela/helpers/filtrar-tabela'
 import { cn } from '@/lib/tailwind/utils'
 
 import { GraficoProvisaoClientes, type ItemProvisao } from './grafico-provisao-clientes'
-import { ProvisaoClientes } from './provisao-clientes'
 
 const eixoMil = (v: number) => `R$ ${fmtNum(v / 1000)} mil`
 const MAX_CLIENTES_GRAFICO = 15
@@ -61,53 +57,26 @@ function Cartao({
  * dividido pelos dias úteis do mês) contra o faturamento (notas) desses clientes.
  */
 export function ProvisaoAba({ rel }: { rel: RespostaRelatorio }) {
-  const [vista, setVista] = useState<'acompanhamento' | 'lancar'>(
-    rel.provisao.clientesComProvisao ? 'acompanhamento' : 'lancar'
-  )
   const [busca, setBusca] = useState('')
   return (
-    <div className={cn('flex flex-1 flex-col gap-3', vista === 'lancar' && 'min-h-0')}>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <PageActionTabs
-          tabs={[
-            {
-              value: 'acompanhamento',
-              label: 'Acompanhamento',
-              icon: <LineChart className="size-3.5" />,
-            },
-            { value: 'lancar', label: 'Lançar provisão', icon: <Target className="size-3.5" /> },
-          ]}
-          value={vista}
-          onValueChange={(v) => setVista(v as typeof vista)}
-        />
-        {vista === 'acompanhamento' && rel.provisao.clientesComProvisao > 0 && (
+    <div className="flex flex-1 flex-col gap-3">
+      {rel.provisao.clientesComProvisao > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <PageActionSearch
             value={busca}
             onChange={setBusca}
             placeholder="Buscar cliente ou grupo"
             className="w-72"
           />
-        )}
-      </div>
-      {vista === 'lancar' ? (
-        <ProvisaoClientes />
-      ) : (
-        <Acompanhamento rel={rel} busca={busca} onLancar={() => setVista('lancar')} />
+        </div>
       )}
+      <Acompanhamento rel={rel} busca={busca} />
     </div>
   )
 }
 
 /** Provisionado x realizado no período (cartões, acumulado e tabela por cliente). */
-function Acompanhamento({
-  rel,
-  busca,
-  onLancar,
-}: {
-  rel: RespostaRelatorio
-  busca: string
-  onLancar: () => void
-}) {
+function Acompanhamento({ rel, busca }: { rel: RespostaRelatorio; busca: string }) {
   const p = rel.provisao
   const { pontos, dias } = useMemo(() => {
     const ac = p.acumulado
@@ -145,11 +114,8 @@ function Acompanhamento({
           className="h-auto"
           icon={<Target />}
           title="Nenhum cliente com provisão neste período"
-          description="Lance a provisão mensal (total R$ por mês) dos clientes na aba Lançar provisão — um a um ou vários de uma vez."
+          description="A provisão mensal (total R$ por mês) dos clientes é lançada no Admin → Provisão, um a um ou vários de uma vez."
         />
-        <Button variant="outline" onClick={onLancar}>
-          <Target className="size-4" /> Lançar provisão
-        </Button>
       </div>
     )
   }

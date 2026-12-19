@@ -56,10 +56,14 @@ Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as fe
 | `financeiro` | recebimentos e pagamentos do mês (PDFs do Bling), por conta e por tipo de contato, conciliação recebido x faturado, contatos financeiros (Admin) |
 | `base` | importação em lote, cobertura, arquivos importados e desfazer |
 
-Módulos: **Relatório** (como fomos no período: barra de período, comparação A x B, abas por
+Telas: **Relatório** (como fomos no período: barra de período, comparação A x B, abas por
 feature), **Acompanhamento** (como estamos agora: posição no último dia com dados, "dados até" por
 fonte com alerta de atraso, a entregar, meta e projeção, carteira em aberto, financeiro do último
-mês) e **Admin** (Banco de dados).
+mês) e **Admin** (Banco de dados: abre com o código de admin; só o SHA-256 do código fica no
+fonte, em `server/nucleo/admin.ts`). O usuário comum importa pelo botão **Importar** do topo; o
+indicador **Rotina de importação** ao lado mostra o checklist semanal (orçamentos, vendas, notas)
+e mensal (financeiro). **Exportar → Backup completo (.zip)** leva base e arquivos importados para
+outro computador; **Admin → Restaurar backup** traz de volta.
 
 O período não é feature: a barra fica no módulo `relatorio` e o estado em `src/shared/relatorio`.
 Uma feature não importa um módulo nem a casca; entre features, só dependências de domínio

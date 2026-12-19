@@ -204,7 +204,8 @@ export function ImportacaoDialog({
   tipos = TODOS,
   rotulo,
 }: {
-  variante?: 'default' | 'outline'
+  /** ghost: no header, dentro de um FloatCard (mesmo visual do Exportar). */
+  variante?: 'default' | 'outline' | 'ghost'
   tipos?: TipoArquivo[]
   rotulo?: string
 }) {
@@ -262,7 +263,10 @@ export function ImportacaoDialog({
   return (
     <Dialog open={aberto} onOpenChange={fechar}>
       <DialogTrigger asChild>
-        <Button variant={variante} className="h-8">
+        <Button
+          variant={variante}
+          className={variante === 'ghost' ? 'h-7 gap-1.5 rounded-lg px-2.5 text-xs' : 'h-8'}
+        >
           <Upload className="size-4" />
           {rotulo ?? t('relatorioImportacao.botao')}
         </Button>

@@ -1,12 +1,13 @@
 /**
  * Serviço do relatório: mantém a base carregada e monta as respostas da API.
  */
+import JSZip from 'jszip'
 import fs from 'node:fs'
 import path from 'node:path'
 
 import { COLUNAS_BASE, excelRelatorio, exportarBase, exportarTabela } from '../exportacao/planilha'
 import { gerarPpt, nomeArquivo } from '../exportacao/ppt'
-import { Base, guardarEmEntrada } from '../features/base/base'
+import { Base, guardarEmEntrada, VERSAO_BASE } from '../features/base/base'
 import { detectarTipo } from '../features/base/tipo-arquivo'
 import { indicadoresClientes } from '../features/clientes/clientes'
 import {
@@ -187,6 +188,72 @@ export function criarServico(pastas: Pastas) {
 
   async function exportarBaseXlsx() {
     return gravarSaida(`Base_Blocos_Cabral_${hoje()}.xlsx`, await exportarBase(base))
+  }
+
+  /**
+   * Backup para levar os dados a outro computador: a base (dados/base.json, com clientes,
+   * provisões, metas e classificações) e as cópias dos arquivos importados (entrada/), que o
+   * desfazer importação usa.
+   */
+  async function exportarBackup() {
+    const zip = new JSZip()
+    zip.file('dados/base.json', JSON.stringify({ versao: VERSAO_BASE, ...base.t }))
+    if (fs.existsSync(pastas.entrada))
+      for (const nome of fs.readdirSync(pastas.entrada)) {
+        const f = path.join(pastas.entrada, nome)
+        if (fs.statSync(f).isFile()) zip.file(`entrada/${nome}`, fs.readFileSync(f))
+      }
+    const dados = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return gravarSaida(`Backup_Blocos_Cabral_${hoje()}.zip`, dados)
+  }
+
+  /**
+   * Restaura um backup: troca a base pela do backup (a atual fica guardada em dados/ como
+   * base.antes-restaurar-<data>.json) e traz os arquivos importados que faltam em entrada/.
+   */
+  async function restaurarBackup(conteudoBase64: string) {
+    let zip: JSZip
+    try {
+      zip = await JSZip.loadAsync(Buffer.from(conteudoBase64, 'base64'))
+    } catch {
+      throw new Error('O arquivo não é um backup do app (.zip).')
+    }
+    const json = zip.file('dados/base.json')
+    if (!json) throw new Error('O backup não tem dados/base.json.')
+    const texto = await json.async('string')
+    let dados: { propostas?: unknown[]; notas?: unknown[]; pedidos?: unknown[] }
+    try {
+      dados = JSON.parse(texto)
+    } catch {
+      throw new Error('O base.json do backup está corrompido.')
+    }
+    if (!Array.isArray(dados.propostas) || !Array.isArray(dados.notas))
+      throw new Error('O base.json do backup não tem o formato da base do app.')
+    const caminho = path.join(pastas.dados, 'base.json')
+    fs.mkdirSync(pastas.dados, { recursive: true })
+    if (fs.existsSync(caminho))
+      fs.copyFileSync(
+        caminho,
+        path.join(pastas.dados, `base.antes-restaurar-${agora().replace(/[:T]/g, '-')}.json`)
+      )
+    fs.writeFileSync(caminho, texto)
+    fs.mkdirSync(pastas.entrada, { recursive: true })
+    let arquivos = 0
+    for (const f of Object.values(zip.files)) {
+      if (f.dir || !f.name.startsWith('entrada/')) continue
+      const nome = path.basename(f.name)
+      const destino = path.join(pastas.entrada, nome)
+      if (!nome || fs.existsSync(destino)) continue
+      fs.writeFileSync(destino, await f.async('uint8array'))
+      arquivos++
+    }
+    base.recarregar()
+    return {
+      propostas: base.propostas.length,
+      pedidos: new Set(base.pedidos.map((p) => p.pedido)).size,
+      notas: base.notas.length,
+      arquivos,
+    }
   }
 
   /** Caminho de um arquivo de saida/ pelo nome (sem sair da pasta). */
@@ -458,6 +525,8 @@ export function criarServico(pastas: Pastas) {
     verificarArquivo,
     exportar,
     exportarBase: exportarBaseXlsx,
+    exportarBackup,
+    restaurarBackup,
     exportarCarteira,
     exportarTabela: exportarTabelaBanco,
     arquivoDeSaida,

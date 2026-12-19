@@ -5,7 +5,7 @@ import {
   RELATORIO_BASE_QUERY_KEY,
 } from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
 
-import { desfazerImportacao, fetchEstadoBanco } from '../../api/http-base'
+import { desfazerImportacao, fetchEstadoBanco, restaurarBackup } from '../../api/http-base'
 
 export function useEstadoBancoQuery() {
   return useQuery({
@@ -20,5 +20,14 @@ export function useDesfazerImportacaoMutation() {
   return useMutation({
     mutationFn: desfazerImportacao,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: RELATORIO_BASE_QUERY_KEY }),
+  })
+}
+
+/** Restaurar troca a base inteira: recarrega tudo. */
+export function useRestaurarBackupMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: restaurarBackup,
+    onSuccess: () => queryClient.invalidateQueries(),
   })
 }

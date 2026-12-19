@@ -1,7 +1,7 @@
 import { relatorioApiInstance } from '@/services/relatorio-api-instance'
 import type { ArquivoGerado, ConsultaRelatorio } from '@server/api/api-tipos'
 
-export type TipoExportacao = 'ppt' | 'excel' | 'carteira' | 'base'
+export type TipoExportacao = 'ppt' | 'excel' | 'carteira' | 'base' | 'backup'
 
 export async function exportar(tipo: TipoExportacao, consulta: ConsultaRelatorio | null) {
   const response = await relatorioApiInstance.post<ArquivoGerado>(

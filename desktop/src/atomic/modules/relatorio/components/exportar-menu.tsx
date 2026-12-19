@@ -1,5 +1,13 @@
 import { useAtomValue } from 'jotai'
-import { Briefcase, Database, Download, FileSpreadsheet, Loader2, Presentation } from 'lucide-react'
+import {
+  Archive,
+  Briefcase,
+  Database,
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  Presentation,
+} from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/atomic/base-components/button'
@@ -22,6 +30,7 @@ const ROTULO: Record<TipoExportacao, string> = {
   excel: 'Excel gerado',
   carteira: 'Carteira em processo exportada',
   base: 'Base exportada',
+  backup: 'Backup gerado',
 }
 
 /**
@@ -34,7 +43,7 @@ export function RelatorioExportacaoMenu() {
 
   const gerar = (tipo: TipoExportacao) =>
     exportar.mutate(
-      { tipo, consulta: tipo === 'base' ? null : consulta },
+      { tipo, consulta: tipo === 'base' || tipo === 'backup' ? null : consulta },
       {
         onSuccess: ({ nome }) =>
           toast.success(ROTULO[tipo], {
@@ -82,6 +91,9 @@ export function RelatorioExportacaoMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => gerar('base')}>
           <Database className="size-4" /> Base completa (.xlsx)
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => gerar('backup')}>
+          <Archive className="size-4" /> Backup completo (.zip)
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

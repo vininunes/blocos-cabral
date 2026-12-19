@@ -8,9 +8,9 @@ import { AcompanhamentoPedidos } from '@/atomic/features/pedidos/components/acom
 import { CarteiraPorIdade } from '@/atomic/features/propostas/components/carteira-por-idade'
 import { Projecao } from '@/atomic/features/provisao/components/projecao'
 
-import { cn } from '@/lib/tailwind/utils'
+import { usePosicaoQuery } from '@/shared/posicao/hooks/use-posicao-query'
 
-import { usePosicaoQuery } from './hooks/use-posicao-query'
+import { cn } from '@/lib/tailwind/utils'
 
 /** Até quando cada fonte tem dados; atrasada = mais de 7 dias (ou o último mês fechado faltando). */
 function DadosAte({ fontes, hoje }: { fontes: FontePosicao[]; hoje: string }) {

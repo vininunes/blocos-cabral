@@ -1,8 +1,13 @@
 import { useAtom } from 'jotai'
-import { BarChart3, Database, Truck } from 'lucide-react'
+import { BarChart3, Lock, Truck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { FloatCard } from '@/atomic/base-components/float-card'
+
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
+
+import { ImportacaoDialog } from '@/atomic/features/base/components/importacao-dialog'
+import { RotinaImportacao } from '@/atomic/features/base/components/rotina-importacao'
 
 import { Acompanhamento } from '@/atomic/modules/acompanhamento'
 import { Admin } from '@/atomic/modules/admin'
@@ -20,7 +25,15 @@ export function AppLayout() {
   const { t } = useTranslation()
   const estado = useAncoraInicial()
   const [tela, setTela] = useAtom(telaAtom)
-  const exportar = estado && !estado.vazia && <RelatorioExportacaoMenu />
+  const acoes = (
+    <>
+      <RotinaImportacao />
+      <FloatCard className="flex h-9 items-center px-1">
+        <ImportacaoDialog variante="ghost" rotulo="Importar" />
+      </FloatCard>
+      {estado && !estado.vazia && <RelatorioExportacaoMenu />}
+    </>
+  )
   const abasTela = (
     <PageActionTabs
       tabs={[
@@ -37,7 +50,7 @@ export function AppLayout() {
         {
           value: 'banco',
           label: t('app.telas.banco'),
-          icon: <Database className="size-3.5" />,
+          icon: <Lock className="size-3.5" />,
         },
       ]}
       value={tela}
@@ -54,11 +67,11 @@ export function AppLayout() {
         right={
           DESKTOP_PLATFORM === 'darwin' ? (
             <>
-              {exportar}
+              {acoes}
               {abasTela}
             </>
           ) : (
-            exportar
+            acoes
           )
         }
       />
@@ -68,7 +81,7 @@ export function AppLayout() {
         ) : tela === 'acompanhamento' ? (
           <Acompanhamento />
         ) : (
-          <Relatorio onIrAdmin={() => setTela('banco')} />
+          <Relatorio />
         )}
       </div>
     </div>

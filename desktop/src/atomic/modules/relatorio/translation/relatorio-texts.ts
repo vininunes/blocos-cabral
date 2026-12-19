@@ -14,8 +14,8 @@ export const relatorioTextsPTBR = {
     vazio: {
       titulo: 'Base vazia',
       descricao:
-        'Importe os arquivos exportados do Bling (orçamentos, vendas e o PDF de notas fiscais) no Banco de dados.',
-      irBanco: 'Abrir Banco de dados',
+        'Importe os arquivos exportados do Bling: orçamentos, vendas, o PDF de notas fiscais e os relatórios de recebimentos e pagamentos.',
+      importar: 'Importar do Bling',
     },
   },
 }

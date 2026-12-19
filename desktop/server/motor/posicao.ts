@@ -34,6 +34,8 @@ export type ResultadoPosicao = {
   /** Dia da posição: o último que propostas, pedidos e notas cobrem. */
   referencia: Dia | null
   fontes: FontePosicao[]
+  /** Meses com relatório financeiro (recebimentos, pagamentos e por conta). */
+  financeiroMeses: ReturnType<typeof coberturaFinanceiro>
   aEntregar: ResultadoAcompanhamento | null
   carteira: Tabela | null
   carteiraTotal: { valor: number; qtd: number } | null
@@ -118,6 +120,7 @@ export function calcularPosicao(base: Base, hoje: Dia): ResultadoPosicao {
     hoje,
     referencia,
     fontes,
+    financeiroMeses: cobFin,
     aEntregar: referencia ? calcularAcompanhamento(base, referencia) : null,
     carteira,
     carteiraTotal,

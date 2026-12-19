@@ -149,6 +149,11 @@ export class Base {
 
   // ------------------------------------------------------------ persistência
 
+  /** Lê de novo o base.json (depois de restaurar um backup). */
+  recarregar() {
+    if (this.caminho && fs.existsSync(this.caminho)) this.carregar()
+  }
+
   private carregar() {
     const dados = JSON.parse(fs.readFileSync(this.caminho!, 'utf-8')) as Partial<Tabelas> & {
       versao?: number

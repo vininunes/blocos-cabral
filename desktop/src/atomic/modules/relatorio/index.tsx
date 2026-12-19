@@ -1,13 +1,13 @@
 import { useAtom } from 'jotai'
-import { Database, FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/atomic/base-components/button'
 import { Loading } from '@/atomic/base-components/loading'
 
 import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty-state'
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
+import { ImportacaoDialog } from '@/atomic/features/base/components/importacao-dialog'
 import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
 import { AvisoOperacoesSemClasse } from '@/atomic/features/faturamento/components/aviso-operacoes-sem-classe'
 import { FinanceiroAba } from '@/atomic/features/financeiro/components/financeiro-aba'
@@ -83,7 +83,7 @@ function Conteudo() {
 }
 
 /** Relatório de Operações: barra de período, abas e o conteúdo da aba aberta. */
-export function Relatorio({ onIrAdmin }: { onIrAdmin: () => void }) {
+export function Relatorio() {
   const { t } = useTranslation()
   const { data: estado } = useEstadoBaseQuery()
   if (!estado) return <Loading text="" className="h-64" />
@@ -96,9 +96,7 @@ export function Relatorio({ onIrAdmin }: { onIrAdmin: () => void }) {
           title={t('relatorio.vazio.titulo')}
           description={t('relatorio.vazio.descricao')}
         />
-        <Button onClick={onIrAdmin}>
-          <Database className="size-4" /> {t('relatorio.vazio.irBanco')}
-        </Button>
+        <ImportacaoDialog rotulo={t('relatorio.vazio.importar')} />
       </div>
     )
   return <Conteudo />

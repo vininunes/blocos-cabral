@@ -17,6 +17,7 @@ import {
   useSalvarValorTotalMutation,
 } from '@/atomic/features/provisao/hooks/queries/use-provisao-queries'
 
+import { useAdmin } from '@/shared/admin/hooks/use-admin'
 import { CabecalhoOrdenavel } from '@/shared/tabela/components/cabecalho-ordenavel'
 import { useOrdenacao } from '@/shared/tabela/hooks/use-ordenacao'
 
@@ -61,6 +62,7 @@ const invalido = (t: string) => {
 export function Projecao({ onLancar }: { onLancar?: () => void }) {
   const { data, isPending } = useProjecaoQuery()
   const [provisao, setProvisao] = useState<LinhaProjecao | null>(null)
+  const admin = useAdmin()
   // os totais (tfoot) ficam sempre embaixo
   const { ordenados, ordem, alternar } = useOrdenacao(data?.linhas ?? SEM_LINHAS, ACESSORES)
 
@@ -72,7 +74,7 @@ export function Projecao({ onLancar }: { onLancar?: () => void }) {
 
   return (
     <div className="flex flex-1 flex-col gap-4 pb-2">
-      <Metas projecao={data} />
+      <Metas projecao={data} admin={admin} />
 
       {data.linhas.length ? (
         <div className="overflow-x-auto rounded-lg border bg-card">
@@ -120,7 +122,7 @@ export function Projecao({ onLancar }: { onLancar?: () => void }) {
                   <td className={cn(td, num, 'text-muted-foreground')}>{l.rank}</td>
                   <td className={cn(td, 'font-medium')}>{l.nome}</td>
                   <td className={cn(td, 'py-1')}>
-                    <ValorTotal linha={l} />
+                    <ValorTotal linha={l} admin={admin} />
                   </td>
                   {l.meses.map((v, j) => (
                     <td key={data.meses[j]} className={cn(td, 'text-right')}>
@@ -128,7 +130,8 @@ export function Projecao({ onLancar }: { onLancar?: () => void }) {
                         variant="ghost"
                         size="sm"
                         className="h-7 px-2 text-xs tabular-nums"
-                        title="Editar a provisão do cliente"
+                        title={admin ? 'Editar a provisão do cliente' : 'Editar: modo admin'}
+                        disabled={!admin}
                         onClick={() => setProvisao(l)}
                       >
                         {v ? fmtMoeda(v, 0) : <span className="text-muted-foreground">R$ -</span>}
@@ -177,9 +180,9 @@ export function Projecao({ onLancar }: { onLancar?: () => void }) {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Os valores de cada mês são a provisão do cliente (clique para editar). Rank pela maior
-        projeção do mês atual. Vendas concretizadas = soma do valor total pedido. O quadro vai para
-        o PowerPoint e para a aba Projeção do Excel.
+        Os valores de cada mês são a provisão do cliente (no modo admin, clique para editar). Rank
+        pela maior projeção do mês atual. Vendas concretizadas = soma do valor total pedido. O
+        quadro vai para o PowerPoint e para a aba Projeção do Excel.
       </p>
 
       <ProvisaoDialog
@@ -192,7 +195,7 @@ export function Projecao({ onLancar }: { onLancar?: () => void }) {
 }
 
 /** Valor total do pedido: digitado (grava ao sair do campo) e a sugestão da base. */
-function ValorTotal({ linha }: { linha: LinhaProjecao }) {
+function ValorTotal({ linha, admin }: { linha: LinhaProjecao; admin: boolean }) {
   const salvar = useSalvarValorTotalMutation()
   const [texto, setTexto] = useState(paraTexto(linha.valor_total))
   useEffect(() => setTexto(paraTexto(linha.valor_total)), [linha.valor_total])
@@ -215,12 +218,12 @@ function ValorTotal({ linha }: { linha: LinhaProjecao }) {
         inputMode="decimal"
         placeholder="R$"
         value={texto}
-        disabled={salvar.isPending}
+        disabled={!admin || salvar.isPending}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={() => !invalido(texto) && gravar(numeroOuNulo(texto))}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
-      {s && s.valor !== linha.valor_total && (
+      {admin && s && s.valor !== linha.valor_total && (
         <button
           type="button"
           className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
@@ -238,7 +241,7 @@ function ValorTotal({ linha }: { linha: LinhaProjecao }) {
 }
 
 /** Metas do mês atual e do seguinte (editáveis); mês sem lançamento repete o anterior. */
-function Metas({ projecao }: { projecao: ResultadoProjecao }) {
+function Metas({ projecao, admin }: { projecao: ResultadoProjecao; admin: boolean }) {
   const salvar = useSalvarMetasMutation()
   const inicial = () =>
     Object.fromEntries(
@@ -296,7 +299,7 @@ function Metas({ projecao }: { projecao: ResultadoProjecao }) {
             </Button>
           )}
           <Button
-            className="h-8"
+            className={cn('h-8', !admin && 'hidden')}
             disabled={!alterados.length || temInvalido || salvar.isPending}
             onClick={onSalvar}
           >
@@ -329,6 +332,7 @@ function Metas({ projecao }: { projecao: ResultadoProjecao }) {
                   inputMode="decimal"
                   placeholder="R$"
                   value={t}
+                  disabled={!admin}
                   onChange={(e) =>
                     setValores((vs) => ({
                       ...vs,

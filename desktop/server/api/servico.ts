@@ -25,7 +25,7 @@ import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedid
 import { calcularProjecao } from '../features/provisao/projecao'
 import { calcularProvisao } from '../features/provisao/provisao'
 import { calcularPosicao } from '../motor/posicao'
-import { DIMENSOES, Relatorio, TODOS, type Dimensao, type Tabela } from '../motor/relatorio'
+import { Relatorio, TODOS, type Tabela } from '../motor/relatorio'
 import * as C from '../nucleo/config'
 import { agora, dia, type Dia } from '../nucleo/datas'
 import { comparacao, Periodo, SEM_COMPARACAO, TODO_PERIODO } from '../nucleo/periodo'
@@ -326,12 +326,7 @@ export function criarServico(pastas: Pastas) {
       navegacao: { anterior: navegar(q, -1), proximo: navegar(q, 1) },
       grupos: rel.grupos().map(([titulo, ks]) => ({ titulo, kpis: ks.map(kpi) })),
       acumulado: rel.compara ? Object.fromEntries(series.map((s) => [s, rel.acumulado(s)])) : {},
-      variacoes: Object.fromEntries(
-        (Object.keys(DIMENSOES) as Dimensao[]).map((d) => [d, rel.variacoes(d, 5)])
-      ) as Record<Dimensao, Tabela>,
       evolucao: rel.evolucao(),
-      funil: q.filtro === TODOS ? rel.funil() : null,
-      operacoes: q.filtro === TODOS || q.filtro === C.FATURADO ? rel.operacoes() : null,
       vendedores: ren(rel.vendedores()),
       clientes: ren(rel.clientes(Infinity)), // todos: a aba tem busca
       produtos: ren(rel.produtos(50)),

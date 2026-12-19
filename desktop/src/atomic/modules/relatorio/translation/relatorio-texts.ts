@@ -1,8 +1,7 @@
 export const relatorioTextsPTBR = {
   relatorio: {
     abas: {
-      indicadores: 'Indicadores',
-      'visao-geral': 'Visão geral',
+      indicadores: 'KPIs',
       pedidos: 'Pedidos',
       vendedores: 'Vendedores',
       clientes: 'Clientes',

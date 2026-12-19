@@ -28,7 +28,13 @@ export const GRUPOS_TODOS: [string, string[]][] = [
   ['Destaques', ['Faturamento (vendas)', 'Entregue (pedidos)', 'Vendas aprovadas']],
   [
     'Propostas',
-    ['Propostas emitidas', 'Taxa de aprovação', 'Propostas canceladas', 'Carteira em processo'],
+    [
+      'Propostas emitidas',
+      'Taxa de aprovação',
+      'Propostas canceladas',
+      'Carteira em processo',
+      'Orçamentos grandes em aberto',
+    ],
   ],
   ['Pedidos', ['Pedidos entregues', 'Aguardando nota']],
   [

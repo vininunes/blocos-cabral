@@ -88,7 +88,12 @@ function Conteudo({ p }: { p: ResultadoPosicao }) {
           titulo="Carteira em processo"
           valor={fmtMoeda(p.carteiraTotal?.valor ?? 0)}
           detalhe={
-            p.carteiraTotal ? `${fmtNum(p.carteiraTotal.qtd)} propostas com até 90 dias` : undefined
+            p.carteiraTotal
+              ? `${fmtNum(p.carteiraTotal.qtd)} propostas com até 90 dias` +
+                (p.carteiraTotal.grandesQtd
+                  ? ` · fora ${fmtNum(p.carteiraTotal.grandesQtd)} orçamentos grandes (${fmtMoeda(p.carteiraTotal.grandesValor)})`
+                  : '')
+              : undefined
           }
         />
         <Cartao

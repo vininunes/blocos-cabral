@@ -40,7 +40,9 @@ describe('carteira em processo', () => {
     const t = r.carteiraPorCliente()
     const j = t.colunas.indexOf('Valor em aberto')
     const total = t.linhas.reduce((s, l) => s + Number(l[j]), 0)
-    expect(total).toBeCloseTo(r.kpis().find((k) => k.nome === 'Carteira em processo')!.atual, 2)
+    // a exportação traz a carteira inteira: KPI até o teto + orçamentos grandes
+    const kpi = (n: string) => r.kpis().find((k) => k.nome === n)!.atual
+    expect(total).toBeCloseTo(kpi('Carteira em processo') + kpi('Orçamentos grandes em aberto'), 2)
     const valores = t.linhas.map((l) => Number(l[j]))
     expect(valores).toEqual([...valores].sort((x, y) => y - x))
     const q = t.colunas.indexOf('Propostas')

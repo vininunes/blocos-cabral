@@ -195,7 +195,9 @@ describe('relatório', () => {
     expect(k['Aguardando nota'].atual).toBeCloseTo(225_010.57, 2) // pedidos da semana sem nota
     expect(k['Vendas aprovadas'].atual).toBeCloseTo(183_148.94, 2)
     expect(k['Propostas canceladas'].atual).toBe(3)
-    expect(k['Carteira em processo'].atual).toBeCloseTo(7_360_546.61, 2)
+    // teto de R$ 1 mi: a proposta de R$ 2.814.251,93 (VIEWCO) vai para os orçamentos grandes
+    expect(k['Carteira em processo'].atual).toBeCloseTo(4_546_294.68, 2)
+    expect(k['Orçamentos grandes em aberto'].atual).toBeCloseTo(2_814_251.93, 2)
   })
 
   it('filtros por status', () => {

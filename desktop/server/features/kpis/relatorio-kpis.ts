@@ -39,9 +39,10 @@ export function kpisTodos(rel: Relatorio): KPI[] {
       emit.length,
       decid ? apr.length / decid : null,
       can.length,
-      soma(car.map((x) => x.valor)),
+      soma(car.filter((x) => x.valor <= C.TETO_CARTEIRA).map((x) => x.valor)),
       soma(rel.aguardandoNota(per).linhas.map((l) => l[3] as number)),
       bling,
+      soma(car.filter((x) => x.valor > C.TETO_CARTEIRA).map((x) => x.valor)),
     ]
   }
   const a = calc(rel.p),
@@ -60,6 +61,7 @@ export function kpisTodos(rel: Relatorio): KPI[] {
     'Carteira em processo',
     'Aguardando nota',
     'Total das notas (Bling)',
+    'Orçamentos grandes em aberto',
   ]
   const fmts: FormatoKpi[] = [
     'moeda',
@@ -72,6 +74,7 @@ export function kpisTodos(rel: Relatorio): KPI[] {
     'int',
     'pct',
     'int',
+    'moeda',
     'moeda',
     'moeda',
     'moeda',

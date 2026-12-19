@@ -27,3 +27,9 @@ export const MAPA_SITUACAO: Record<string, Status> = {
   concluido: APROVADO,
   'nao aprovado': CANCELADO,
 }
+
+/**
+ * Teto do KPI "Carteira em processo": propostas em aberto acima dele (orçamentos de obra grande,
+ * em geral rascunhos) ficam no KPI "Orçamentos grandes em aberto", para não dominar a carteira.
+ */
+export const TETO_CARTEIRA = 1_000_000

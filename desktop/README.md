@@ -46,10 +46,10 @@ Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as fe
 
 | Feature | O que tem |
 |---|---|
-| `kpis` | cartões, acumulado A x B, altas e quedas, evolução do status |
-| `propostas` | funil, carteira por idade, tabelas Propostas e Itens (Admin) |
+| `kpis` | aba KPIs: cartões, acumulado A x B e evolução do status (carteira em processo até R$ 1 mi; acima disso, "Orçamentos grandes em aberto") |
+| `propostas` | carteira por idade, tabelas Propostas e Itens (Admin); funil no PowerPoint/Excel |
 | `pedidos` | aba Pedidos, a entregar (acompanhamento: o simples faturamento 5922 não é entrega; as remessas 5116 dão baixa no contrato), tabela Pedidos (Admin) |
-| `faturamento` | Faturado x Entregue, tabela Notas (Admin) |
+| `faturamento` | classificação das notas (CFOP), tabelas Notas e Operações (Admin); Faturado x Entregue no PowerPoint/Excel |
 | `clientes` | ranking, cadastro e classe ABC (Admin) |
 | `produtos`, `vendedores` | rankings |
 | `provisao` | provisão x realizado, lançamento, meta e projeção |

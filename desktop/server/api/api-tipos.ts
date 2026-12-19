@@ -2,7 +2,7 @@
  * Contrato da API local (server/relatorio-api.ts) — só tipos, importados também pela
  * interface (`@server/api/api-tipos`).
  */
-import type { Dimensao, Filtro, FormatoKpi, Tabela } from '../motor/relatorio'
+import type { Filtro, FormatoKpi, Tabela } from '../motor/relatorio'
 import type { ModoComparacao, TipoPeriodo } from '../nucleo/periodo'
 import type { ResumoImportacao, TipoArquivo } from '../nucleo/tipos'
 
@@ -90,11 +90,7 @@ export type RespostaRelatorio = {
   grupos: { titulo: string; kpis: KpiJson[] }[]
   /** Curva acumulada por série (Todos: Faturado, Entregue e Aprovado; foco: o status). */
   acumulado: Record<string, Tabela>
-  variacoes: Record<Dimensao, Tabela>
   evolucao: Tabela
-  funil: Tabela | null
-  /** Notas do período por tipo de operação (completo e Faturado). */
-  operacoes: Tabela | null
   vendedores: Tabela
   clientes: Tabela
   produtos: Tabela

@@ -38,7 +38,8 @@ export type ResultadoPosicao = {
   financeiroMeses: ReturnType<typeof coberturaFinanceiro>
   aEntregar: ResultadoAcompanhamento | null
   carteira: Tabela | null
-  carteiraTotal: { valor: number; qtd: number } | null
+  /** Carteira até o teto (C.TETO_CARTEIRA) e os orçamentos grandes à parte. */
+  carteiraTotal: { valor: number; qtd: number; grandesValor: number; grandesQtd: number } | null
   financeiroMes: {
     mes: string
     rotulo: string
@@ -93,9 +94,14 @@ export function calcularPosicao(base: Base, hoje: Dia): ResultadoPosicao {
   if (referencia) {
     const r = new Relatorio(base, Periodo.de('Dia', referencia), C.PROCESSO)
     carteira = r.evolucao()
+    const props = r.conjunto(C.PROCESSO)
+    const ate = props.filter((x) => x.valor <= C.TETO_CARTEIRA)
+    const grandes = props.filter((x) => x.valor > C.TETO_CARTEIRA)
     carteiraTotal = {
-      valor: carteira.linhas.reduce((s, l) => s + Number(l[1] ?? 0), 0),
-      qtd: carteira.linhas.reduce((s, l) => s + Number(l[2] ?? 0), 0),
+      valor: ate.reduce((s, x) => s + x.valor, 0),
+      qtd: ate.length,
+      grandesValor: grandes.reduce((s, x) => s + x.valor, 0),
+      grandesQtd: grandes.length,
     }
   }
 

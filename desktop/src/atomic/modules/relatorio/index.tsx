@@ -11,7 +11,6 @@ import { ImportacaoDialog } from '@/atomic/features/base/components/importacao-d
 import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
 import { AvisoOperacoesSemClasse } from '@/atomic/features/faturamento/components/aviso-operacoes-sem-classe'
 import { FinanceiroAba } from '@/atomic/features/financeiro/components/financeiro-aba'
-import { KpisCartoes } from '@/atomic/features/kpis/components/kpis-cartoes'
 import { PedidosLista } from '@/atomic/features/pedidos/components/pedidos-lista'
 import { RankingProdutos } from '@/atomic/features/produtos/components/ranking-produtos'
 import { ProvisaoAba } from '@/atomic/features/provisao/components/provisao'
@@ -23,7 +22,7 @@ import {
 } from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
 
 import { RelatorioDetalhamento } from './components/aba-detalhamento'
-import { RelatorioVisaoGeral } from './components/aba-visao-geral'
+import { AbaKpis } from './components/aba-kpis'
 import { RelatorioCoberturaAviso } from './components/barra-periodo/relatorio-cobertura-aviso'
 import {
   RelatorioFiltrosAcoes,
@@ -68,8 +67,7 @@ function Conteudo() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
-        {tab === 'indicadores' && <KpisCartoes rel={rel} />}
-        {tab === 'visao-geral' && <RelatorioVisaoGeral rel={rel} />}
+        {tab === 'indicadores' && <AbaKpis rel={rel} />}
         {tab === 'pedidos' && <PedidosLista rel={rel} />}
         {tab === 'vendedores' && <RankingVendedores rel={rel} />}
         {tab === 'clientes' && <RankingClientes rel={rel} />}

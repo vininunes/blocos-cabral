@@ -2,7 +2,6 @@ import {
   Building2,
   ClipboardList,
   Gauge,
-  LayoutDashboard,
   Package,
   TableProperties,
   Target,
@@ -13,7 +12,6 @@ import {
 /** Abas do relatório: os indicadores (cartões) primeiro, depois as demais. */
 export const RELATORIO_TABS = [
   { value: 'indicadores', icon: Gauge },
-  { value: 'visao-geral', icon: LayoutDashboard },
   { value: 'pedidos', icon: ClipboardList },
   { value: 'vendedores', icon: UserRound },
   { value: 'clientes', icon: Building2 },

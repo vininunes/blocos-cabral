@@ -14,6 +14,9 @@ export const relatorioImportacaoTextsPTBR = {
     contatos: '4. Contatos — cadastro de clientes (CSV)',
     contatosAjuda:
       'Bling → Cadastros → Contatos → selecionar → Exportar (CSV). Completa endereço, telefone e e-mail dos clientes.',
+    financeiro: '5. Recebimentos e Pagamentos (PDF)',
+    financeiroAjuda:
+      'Bling → Finanças → Relatórios → Recebimentos (e Pagamentos) → mês → salvar como PDF, agrupado por contato e também por conta financeira. O mês vem do próprio relatório.',
     soltar: 'Arraste os arquivos aqui ou clique para escolher',
     soltarFormatos: 'Aceita {{formatos}}',
     comoExportar: 'Como exportar do Bling',
@@ -22,6 +25,7 @@ export const relatorioImportacaoTextsPTBR = {
       vendas: 'Vendas',
       notas: 'Notas fiscais',
       contatos: 'Contatos',
+      financeiro: 'Financeiro',
     },
     verificando: 'Verificando…',
     jaImportado: 'Já importado antes (como {{nome}}): será ignorado.',
@@ -38,6 +42,7 @@ export const relatorioImportacaoTextsPTBR = {
     cancelar: 'Cancelar',
     fechar: 'Fechar',
     resultado: 'Resultado da importação',
+    avisos: 'Conferências',
     importados: 'Importados',
     resumo:
       '{{novas}} propostas novas · {{mudancas}} mudanças de situação · {{notas}} notas e {{propostas}} propostas ligadas a pedidos',

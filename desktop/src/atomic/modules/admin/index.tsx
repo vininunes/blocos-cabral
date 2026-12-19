@@ -11,6 +11,8 @@ import {
   ListTree,
   Receipt,
   Tags,
+  Users,
+  Wallet,
 } from 'lucide-react'
 
 import { Loading } from '@/atomic/base-components/loading'
@@ -24,19 +26,23 @@ import { CoberturaBase } from '@/atomic/features/base/admin/cobertura'
 import { ClientesAdmin } from '@/atomic/features/clientes/admin/clientes-admin'
 import { NotasAdmin } from '@/atomic/features/faturamento/admin/notas-admin'
 import { OperacoesAdmin } from '@/atomic/features/faturamento/admin/operacoes-admin'
+import { ContatosFinanceirosAdmin } from '@/atomic/features/financeiro/admin/contatos-financeiros-admin'
+import { FinanceiroAdmin } from '@/atomic/features/financeiro/admin/financeiro-admin'
 import { PedidosAdmin } from '@/atomic/features/pedidos/admin/pedidos-admin'
 import {
   ItensPropostasAdmin,
   PropostasAdmin,
 } from '@/atomic/features/propostas/admin/propostas-admin'
 
-type Aba = TabelaBanco | 'clientes' | 'operacoes'
+type Aba = TabelaBanco | 'clientes' | 'operacoes' | 'contatosFinanceiros'
 const ICONES: Record<Aba, typeof Database> = {
   propostas: FileText,
   itensPropostas: ListTree,
   pedidos: ClipboardList,
   notas: Receipt,
   operacoes: Tags,
+  financeiro: Wallet,
+  contatosFinanceiros: Users,
   clientes: Building2,
   arquivos: FileStack,
 }
@@ -46,6 +52,8 @@ const ORDEM: Aba[] = [
   'pedidos',
   'notas',
   'operacoes',
+  'financeiro',
+  'contatosFinanceiros',
   'clientes',
   'arquivos',
 ]
@@ -73,7 +81,9 @@ export function Admin() {
               label:
                 t === 'operacoes'
                   ? 'Operações das notas'
-                  : `${linhas[t]?.nome ?? t} (${fmtNum(linhas[t]?.linhas ?? 0)})`,
+                  : t === 'contatosFinanceiros'
+                    ? 'Contatos financeiros'
+                    : `${linhas[t]?.nome ?? t} (${fmtNum(linhas[t]?.linhas ?? 0)})`,
               icon: <Icone className="size-3.5" />,
             }
           })}
@@ -87,6 +97,8 @@ export function Admin() {
         {aba === 'pedidos' && <PedidosAdmin />}
         {aba === 'notas' && <NotasAdmin />}
         {aba === 'operacoes' && <OperacoesAdmin />}
+        {aba === 'financeiro' && <FinanceiroAdmin />}
+        {aba === 'contatosFinanceiros' && <ContatosFinanceirosAdmin />}
         {aba === 'clientes' && <ClientesAdmin />}
         {aba === 'arquivos' && <ArquivosImportados />}
       </div>

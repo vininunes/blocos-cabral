@@ -1,6 +1,6 @@
 /** Relatório "Notas Fiscais por Operação" do Bling (PDF): uma linha por nota. */
 import { dia } from '../../nucleo/datas'
-import { ArquivoInvalido } from '../../nucleo/leitura'
+import { ArquivoInvalido, textoPdf } from '../../nucleo/leitura'
 import type { Nota } from '../../nucleo/tipos'
 import { dataBr, limpo, numBr } from '../../nucleo/utils'
 
@@ -10,39 +10,6 @@ const NF = new RegExp(
   'g'
 )
 const OP = /Operação: (.*?) Número/g
-
-/**
- * Texto de todas as páginas do PDF (pdf.js na mesma thread). O worker é importado aqui e
- * exposto em `globalThis.pdfjsWorker`: assim o pdf.js não tenta carregar o arquivo do
- * worker pelo caminho — que não existe depois que o esbuild junta tudo num main.mjs.
- */
-async function textoPdf(conteudo: Uint8Array): Promise<string> {
-  const g = globalThis as Record<string, unknown>
-  // Só a extração de texto é usada: DOMMatrix/Path2D/ImageData servem para desenhar a
-  // página. Fora do navegador (processo main do Electron) bastam classes vazias, que o
-  // pdf.js instancia ao carregar o módulo; sem elas ele exige o @napi-rs/canvas (nativo).
-  for (const nome of ['DOMMatrix', 'Path2D', 'ImageData']) g[nome] ??= class {}
-  // @ts-expect-error o worker não tem tipos; só é preciso o objeto do módulo
-  g.pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
-  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  const doc = await getDocument({
-    data: new Uint8Array(conteudo),
-    useSystemFonts: false,
-    verbosity: 0,
-  }).promise
-  try {
-    const paginas: string[] = []
-    for (let i = 1; i <= doc.numPages; i++) {
-      const tc = await (await doc.getPage(i)).getTextContent()
-      paginas.push(
-        tc.items.map((it) => ('str' in it ? it.str + (it.hasEOL ? '\n' : ' ') : '')).join('')
-      )
-    }
-    return paginas.join('\n')
-  } finally {
-    await doc.destroy()
-  }
-}
 
 /**
  * Cabeçalho e rodapé que o navegador põe em cada página do PDF impresso do Bling

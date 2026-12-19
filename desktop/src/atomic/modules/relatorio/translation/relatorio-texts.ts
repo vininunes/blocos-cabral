@@ -9,6 +9,7 @@ export const relatorioTextsPTBR = {
       clientes: 'Clientes',
       produtos: 'Produtos',
       provisao: 'Provisão',
+      financeiro: 'Financeiro',
       detalhamento: 'Detalhamento',
     },
     vazio: {

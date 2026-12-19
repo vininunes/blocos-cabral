@@ -53,6 +53,7 @@ Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as fe
 | `clientes` | ranking, cadastro e classe ABC (Admin) |
 | `produtos`, `vendedores` | rankings |
 | `provisao` | provisão x realizado, lançamento, meta e projeção |
+| `financeiro` | recebimentos e pagamentos do mês (PDFs do Bling), por conta e por tipo de contato, conciliação recebido x faturado, contatos financeiros (Admin) |
 | `base` | importação em lote, cobertura, arquivos importados e desfazer |
 
 O período não é feature: a barra fica no módulo `relatorio` e o estado em `src/shared/relatorio`.

@@ -15,6 +15,8 @@
 //   GET  /api/banco/clientes        clientes com indicadores e a curva ABC
 //   PUT  /api/banco/clientes        grava grupo/segmento/situação/observações
 //   GET  /api/banco/operacoes       operações das notas com a classe (faturamento ou fora)
+//   GET  /api/banco/contatos-financeiros  contatos dos relatórios financeiros com o tipo
+//   PUT  /api/banco/contatos-financeiros  tipo de um contato definido pela equipe
 //   PUT  /api/banco/operacoes       classe de uma operação definida pela equipe
 //   DELETE /api/banco/arquivos/:hash desfaz a importação de um arquivo (refaz a base sem ele)
 //   GET  /api/banco/provisoes/:cliente  provisão do cliente (total R$ por mês)
@@ -34,6 +36,7 @@ import path from 'node:path'
 import type {
   ConsultaRelatorio,
   PedidoClientes,
+  PedidoContatoFinanceiro,
   PedidoExportarTabela,
   PedidoImportacao,
   PedidoMetas,
@@ -119,7 +122,7 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
       }
       case 'POST /api/importacao/verificar': {
         const { nome, conteudo } = await json<{ nome: string; conteudo: string }>(req)
-        return sendJson(res, 200, servico.verificarArquivo(nome ?? '', conteudo))
+        return sendJson(res, 200, await servico.verificarArquivo(nome ?? '', conteudo))
       }
       case 'POST /api/exportar/ppt':
       case 'POST /api/exportar/excel': {
@@ -135,6 +138,16 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
         return sendJson(res, 200, servico.estadoBanco())
       case 'GET /api/banco/clientes':
         return sendJson(res, 200, servico.clientes())
+      case 'GET /api/banco/contatos-financeiros':
+        return sendJson(res, 200, servico.contatosFinanceiros())
+      case 'PUT /api/banco/contatos-financeiros': {
+        const pedido = await json<PedidoContatoFinanceiro>(req)
+        return sendJson(
+          res,
+          200,
+          await exclusivo('Gravação do contato', () => servico.salvarContatoFinanceiro(pedido))
+        )
+      }
       case 'GET /api/banco/operacoes':
         return sendJson(res, 200, servico.operacoes())
       case 'PUT /api/banco/operacoes': {

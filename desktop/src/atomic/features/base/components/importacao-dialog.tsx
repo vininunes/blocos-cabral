@@ -38,8 +38,9 @@ const FORMATOS: Record<TipoArquivo, string> = {
   vendas: '.csv',
   notas: '.pdf',
   contatos: '.csv',
+  financeiro: '.pdf',
 }
-const TODOS: TipoArquivo[] = ['orcamentos', 'vendas', 'notas', 'contatos']
+const TODOS: TipoArquivo[] = ['orcamentos', 'vendas', 'notas', 'contatos', 'financeiro']
 
 /** Um arquivo escolhido, com o que a API identificou antes de importar. */
 type Escolhido = {
@@ -99,6 +100,18 @@ function Resultado({ r }: { r: RespostaImportacao }) {
               propostas: r.ligacoes?.propostas_pedidos ?? 0,
             })}
           </p>
+        </div>
+      )}
+      {r.avisos.length > 0 && (
+        <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+          <div className="mb-1 flex items-center gap-2 font-semibold">
+            <TriangleAlert className="size-4 text-amber-600" /> {t('relatorioImportacao.avisos')}
+          </div>
+          <ul className="ml-6 list-disc">
+            {r.avisos.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
         </div>
       )}
       {r.ignorados.length > 0 && (

@@ -1,9 +1,10 @@
 /** Tipo de um arquivo do Bling pelo conteúdo (ou, se ele não decidir, pelo nome). */
 import { lerCsv } from '../../nucleo/csv'
-import { decodificar, ehPdf } from '../../nucleo/leitura'
+import { decodificar, ehPdf, textoPdf } from '../../nucleo/leitura'
 import type { TipoArquivo } from '../../nucleo/tipos'
 import { norm } from '../../nucleo/utils'
 import { COLUNAS_CONTATOS } from '../clientes/leitor-contatos'
+import { ehRelatorioFinanceiro } from '../financeiro/leitor-financeiro'
 
 export function tipoArquivo(nome: string): TipoArquivo | '' {
   const n = norm(nome.split(/[\\/]/).pop())
@@ -15,12 +16,16 @@ export function tipoArquivo(nome: string): TipoArquivo | '' {
 }
 
 /**
- * Tipo do arquivo pelo conteúdo: PDF = notas (o leitor confirma que é o relatório do Bling);
- * CSV pelas colunas do cabeçalho (vendas: "Número pedido"; orçamentos: "Número da proposta";
- * contatos: nome ou CNPJ/CPF). Se o conteúdo não decidir, vale o nome (tipoArquivo).
+ * Tipo do arquivo pelo conteúdo. PDF pelo texto: relatório de Recebimentos/Pagamentos =
+ * financeiro; o resto, notas (o leitor confirma que é o "Notas Fiscais por Operação"). CSV pelas
+ * colunas do cabeçalho (vendas: "Número pedido"; orçamentos: "Número da proposta"; contatos:
+ * nome ou CNPJ/CPF). Se o conteúdo não decidir, vale o nome (tipoArquivo).
  */
-export function detectarTipo(nome: string, conteudo: Uint8Array): TipoArquivo | '' {
-  if (ehPdf(conteudo)) return 'notas'
+export async function detectarTipo(nome: string, conteudo: Uint8Array): Promise<TipoArquivo | ''> {
+  if (ehPdf(conteudo)) {
+    const texto = await textoPdf(conteudo).catch(() => '')
+    return ehRelatorioFinanceiro(texto) ? 'financeiro' : 'notas'
+  }
   const texto = decodificar(conteudo.subarray(0, 64 * 1024))
   const primeira = texto.split(/\r?\n/, 1)[0] ?? ''
   if (primeira.trim()) {

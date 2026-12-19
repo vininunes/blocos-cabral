@@ -10,6 +10,7 @@ import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tab
 
 import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
 import { AvisoOperacoesSemClasse } from '@/atomic/features/faturamento/components/aviso-operacoes-sem-classe'
+import { FinanceiroAba } from '@/atomic/features/financeiro/components/financeiro-aba'
 import { KpisCartoes } from '@/atomic/features/kpis/components/kpis-cartoes'
 import { AcompanhamentoPedidos } from '@/atomic/features/pedidos/components/acompanhamento'
 import { PedidosLista } from '@/atomic/features/pedidos/components/pedidos-lista'
@@ -76,6 +77,7 @@ function Conteudo() {
         {tab === 'clientes' && <RankingClientes rel={rel} />}
         {tab === 'produtos' && <RankingProdutos rel={rel} />}
         {tab === 'provisao' && <ProvisaoAba rel={rel} />}
+        {tab === 'financeiro' && <FinanceiroAba rel={rel} />}
         {tab === 'detalhamento' && <RelatorioDetalhamento rel={rel} />}
       </div>
     </div>

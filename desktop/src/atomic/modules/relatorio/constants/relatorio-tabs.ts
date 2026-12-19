@@ -8,6 +8,7 @@ import {
   Target,
   Truck,
   UserRound,
+  Wallet,
 } from 'lucide-react'
 
 /** Abas do relatório: os indicadores (cartões) primeiro, depois as demais. */
@@ -20,6 +21,7 @@ export const RELATORIO_TABS = [
   { value: 'clientes', icon: Building2 },
   { value: 'produtos', icon: Package },
   { value: 'provisao', icon: Target },
+  { value: 'financeiro', icon: Wallet },
   { value: 'detalhamento', icon: TableProperties },
 ] as const
 

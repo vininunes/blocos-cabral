@@ -17,8 +17,21 @@ const MOEDA = new Set([
   'Potencial',
   'Provisionado',
   'Realizado',
+  'Recebido',
+  'Pago',
+  'Saldo',
 ])
-const PREFIXO_MOEDA = ['Valor', 'Faturado', 'Entregue', 'Aprovado', 'Preço']
+const PREFIXO_MOEDA = [
+  'Valor',
+  'Faturado',
+  'Faturamento',
+  'Entregue',
+  'Aprovado',
+  'Preço',
+  'Recebido',
+  'Pago',
+  'Adiantamento',
+]
 const QTD = new Set(['Qtd', 'Quantidade', 'Notas', 'Propostas', 'Canceladas', 'Pedidos'])
 const PCT = new Set([
   'Variação',

@@ -28,3 +28,4 @@ mesmo**; no macOS, no primeiro uso, **Ajustes do Sistema → Privacidade e Segur
 | Orçamentos | Vendas → Propostas comerciais → Exportar CSV | `orcamentos_*.csv` |
 | Vendas | Vendas → Pedidos (situação Atendido) → Exportar CSV | `vendas_*.csv` |
 | Notas fiscais | Relatórios → Notas Fiscais por Operação → PDF | `*.pdf` |
+| Recebimentos e Pagamentos | Finanças → Relatórios → Recebimentos / Pagamentos → mês → PDF (por contato e por conta financeira) | `*.pdf` (o mês vem do relatório) |

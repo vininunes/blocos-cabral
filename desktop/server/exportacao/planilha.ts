@@ -256,7 +256,16 @@ export const COLUNAS_BASE: Record<string, Record<string, string>> = {
     tipo: 'Tipo',
     importado_em: 'Importado em',
     linhas: 'Linhas',
+    detalhe: 'Conteúdo (financeiro)',
     hash: 'Identificador do conteúdo',
+  },
+  Financeiro: {
+    mes: 'Mês',
+    tipo: 'Tipo',
+    agrupamento: 'Agrupamento',
+    nome: 'Contato / conta',
+    valor: 'Valor',
+    arquivo: 'Arquivo (identificador)',
   },
 }
 
@@ -357,6 +366,7 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
     Pedidos: base.pedidos,
     Notas: base.notas,
     ItensPropostas: base.itensPropostas,
+    Financeiro: base.t.financeiro,
     Arquivos: base.t.arquivos,
   }
   for (const [aba, cols] of Object.entries(COLUNAS_BASE)) {

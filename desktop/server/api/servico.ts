@@ -14,6 +14,11 @@ import {
   resumoOperacoes,
   type ResumoOperacao,
 } from '../features/faturamento/classificacao'
+import { resumoContatos } from '../features/financeiro/contatos'
+import {
+  calcularFinanceiro,
+  coberturaFinanceiro,
+} from '../features/financeiro/relatorio-financeiro'
 import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
 import { calcularProjecao } from '../features/provisao/projecao'
 import { calcularProvisao } from '../features/provisao/provisao'
@@ -33,6 +38,7 @@ import type {
   KpiJson,
   Navegacao,
   PedidoClientes,
+  PedidoContatoFinanceiro,
   PedidoExportarTabela,
   PedidoImportacao,
   PedidoMetas,
@@ -134,10 +140,22 @@ export function criarServico(pastas: Pastas) {
       : gravarSaida(
           nomeArquivo(rel, 'xlsx'),
           await excelRelatorio(
-            { ...rel.tabelasExcel(), ...abasAcompanhamento(rel.p.fim) },
+            { ...rel.tabelasExcel(), ...abasAcompanhamento(rel.p.fim), ...abasFinanceiro(rel) },
             calcularProjecao(base, hoje())
           )
         )
+  }
+
+  /** Abas do financeiro no Excel (só quando há relatórios financeiros importados). */
+  function abasFinanceiro(rel: Relatorio): Record<string, Tabela> {
+    if (!base.t.financeiro.length) return {}
+    const f = calcularFinanceiro(base, rel.p, null)
+    return {
+      'Financeiro mês a mês': f.mensal,
+      'Financeiro por conta': f.porConta,
+      'Financeiro por tipo': f.porTipo,
+      Conciliação: f.conciliacao,
+    }
   }
 
   /** Abas do acompanhamento de pedidos no Excel (só quando há pedidos em aberto). */
@@ -246,6 +264,9 @@ export function criarServico(pastas: Pastas) {
       detalhamento,
       provisao,
       acompanhamento,
+      financeiro: base.t.financeiro.length
+        ? calcularFinanceiro(base, a, rel.compara ? b : null)
+        : null,
     }
   }
 
@@ -265,10 +286,13 @@ export function criarServico(pastas: Pastas) {
   }
 
   /** Antes de importar: tipo identificado pelo conteúdo e se já foi importado (com que nome). */
-  function verificarArquivo(nome: string, conteudoBase64: string): RespostaVerificacao {
+  async function verificarArquivo(
+    nome: string,
+    conteudoBase64: string
+  ): Promise<RespostaVerificacao> {
     const conteudo = new Uint8Array(Buffer.from(conteudoBase64, 'base64'))
     return {
-      tipo: detectarTipo(nome, conteudo) || null,
+      tipo: (await detectarTipo(nome, conteudo)) || null,
       importadoComo: base.importadoComo(conteudo),
     }
   }
@@ -280,6 +304,7 @@ export function criarServico(pastas: Pastas) {
     itensPropostas: ['ItensPropostas', 'Itens das propostas'],
     pedidos: ['Pedidos', 'Pedidos (itens)'],
     notas: ['Notas', 'Notas fiscais'],
+    financeiro: ['Financeiro', 'Financeiro (recebimentos e pagamentos)'],
     arquivos: ['Arquivos', 'Arquivos importados'],
   }
 
@@ -310,6 +335,7 @@ export function criarServico(pastas: Pastas) {
     return {
       cobertura: base.cobertura(),
       fontes,
+      financeiro: coberturaFinanceiro(base),
       tabelas: [
         ...(Object.keys(TABELAS) as TabelaBanco[]).map((t) => ({
           tabela: t,
@@ -342,6 +368,18 @@ export function criarServico(pastas: Pastas) {
     base.salvarRegraOperacao(String(pedido.operacao ?? ''), pedido.classe ?? null)
     base.salvar()
     return operacoes()
+  }
+
+  // ------------------------------------------------------------ contatos financeiros
+
+  function contatosFinanceiros() {
+    return resumoContatos(base)
+  }
+
+  function salvarContatoFinanceiro(pedido: PedidoContatoFinanceiro) {
+    base.salvarContatoFinanceiro(String(pedido.nome ?? ''), pedido.tipo ?? null)
+    base.salvar()
+    return contatosFinanceiros()
   }
 
   function salvarClientes(pedido: PedidoClientes) {
@@ -400,6 +438,8 @@ export function criarServico(pastas: Pastas) {
     salvarValorTotal,
     clientes: () => indicadoresClientes(base),
     salvarClientes,
+    contatosFinanceiros,
+    salvarContatoFinanceiro,
     operacoes,
     salvarRegraOperacao,
     desfazerImportacao,

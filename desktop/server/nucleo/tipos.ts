@@ -82,9 +82,11 @@ export type ArquivoImportado = {
   importado_em: DataHora
   linhas: number
   hash: string
+  /** Relatório financeiro: o que o arquivo traz (ex.: "Recebimentos 11/2026 por contato"). */
+  detalhe?: string
 }
 
-export type TipoArquivo = 'vendas' | 'orcamentos' | 'notas' | 'contatos'
+export type TipoArquivo = 'vendas' | 'orcamentos' | 'notas' | 'contatos' | 'financeiro'
 
 /** Proposta lida do CSV de orçamentos (antes de entrar na base). */
 export type PropostaLida = Pick<
@@ -108,6 +110,8 @@ export type ResumoImportacao = {
   mudancas: number
   novas_propostas: number
   ligacoes?: { notas_pedidos: number; propostas_pedidos: number }
+  /** Conferências que não impedem a importação (ex.: mês do PDF diferente do nome do arquivo). */
+  avisos: string[]
 }
 
 /**
@@ -196,3 +200,33 @@ export type ClasseOperacao =
 
 /** Regra da equipe: troca a classe padrão de uma operação. */
 export type RegraOperacao = { operacao: string; classe: ClasseOperacao; atualizado_em: string }
+
+/**
+ * Uma linha dos relatórios de Recebimentos/Pagamentos do Bling: o total do mês por contato
+ * (cliente ou fornecedor) ou por conta financeira. O PDF não traz data dentro do mês,
+ * categoria nem documento.
+ */
+export type LancamentoFinanceiro = {
+  /** 'AAAA-MM' (do cabeçalho "Mês MM/AAAA" do PDF, não do nome do arquivo). */
+  mes: string
+  tipo: 'recebimento' | 'pagamento'
+  agrupamento: 'contato' | 'conta'
+  nome: string
+  valor: number
+  /** hash do arquivo de origem */
+  arquivo: string
+}
+
+/** Tipo de um contato dos relatórios financeiros (sugerido pelo app, corrigido pela equipe). */
+export type TipoContatoFinanceiro =
+  | 'cliente'
+  | 'banco'
+  | 'transferencia'
+  | 'fornecedor'
+  | 'pessoal'
+  | 'impostos'
+  | 'outro'
+  | 'nao_identificado'
+
+/** Tipo de um contato definido pela equipe (sobre a sugestão do app). */
+export type ContatoFinanceiro = { nome: string; tipo: TipoContatoFinanceiro; atualizado_em: string }

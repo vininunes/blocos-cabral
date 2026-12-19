@@ -23,6 +23,8 @@ type Celula = { fonte: string; tabela: string; dia: string; n: number }
  * registros no dia) e, em destaque, o período comum a todas — o "até agora" do relatório. A
  * virada de cada ano aparece como uma linha, com o ano no topo.
  */
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
 export function CoberturaBase({ estado }: { estado: EstadoBanco }) {
   const [ini, fim] = estado.cobertura
   const build = useCallback(
@@ -142,6 +144,32 @@ export function CoberturaBase({ estado }: { estado: EstadoBanco }) {
       <div className="h-36 rounded-lg border border-input bg-muted/40 p-2">
         <PlotBox build={build} />
       </div>
+      {estado.financeiro.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-medium">Financeiro (mensal, fora do período comum):</span>
+          {estado.financeiro.map((m) => {
+            const falta = [
+              !m.recebimentos && 'recebimentos',
+              !m.pagamentos && 'pagamentos',
+              !m.contas && 'por conta',
+            ].filter(Boolean)
+            return (
+              <span
+                key={m.mes}
+                title={
+                  falta.length
+                    ? `Falta: ${falta.join(', ')}`
+                    : 'Recebimentos, pagamentos e por conta'
+                }
+                className={`rounded-full border px-2 py-px ${falta.length ? 'border-amber-500/50 bg-amber-500/10' : 'border-cabral-verde/40 bg-cabral-verde/10'}`}
+              >
+                {MESES[Number(m.mes.slice(5, 7)) - 1]}/{m.mes.slice(2, 4)}
+                {falta.length ? ` · falta ${falta.join(', ')}` : ' ✓'}
+              </span>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

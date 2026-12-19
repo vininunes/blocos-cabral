@@ -102,6 +102,8 @@ export type RespostaRelatorio = {
   detalhamento: { titulo: string; tabela: Tabela; nota?: string }[]
   /** Pedidos em aberto (contratos) e quanto já foi entregue, na posição do fim do período A. */
   acompanhamento: import('../features/pedidos/acompanhamento').ResultadoAcompanhamento
+  /** Recebimentos e pagamentos dos meses do período (null: nenhum relatório financeiro importado). */
+  financeiro: import('../features/financeiro/relatorio-financeiro').ResultadoFinanceiro | null
   /** Provisão x realizado (faturamento) dos clientes no período A. */
   provisao: import('../features/provisao/provisao').ResultadoProvisao
 }
@@ -124,7 +126,13 @@ export type ArquivoGerado = { nome: string; caminho: string }
 
 // ---------------------------------------------------------------- banco de dados
 
-export type TabelaBanco = 'propostas' | 'itensPropostas' | 'pedidos' | 'notas' | 'arquivos'
+export type TabelaBanco =
+  | 'propostas'
+  | 'itensPropostas'
+  | 'pedidos'
+  | 'notas'
+  | 'financeiro'
+  | 'arquivos'
 
 /** GET /api/banco: cobertura de cada fonte, dia a dia (dias com registros e quantos). */
 export type EstadoBanco = {
@@ -137,6 +145,8 @@ export type EstadoBanco = {
     fim: DiaIso | null
     dias: [DiaIso, number][]
   }[]
+  /** Meses com relatório financeiro (fonte mensal: não entra no período comum do relatório). */
+  financeiro: { mes: string; recebimentos: boolean; pagamentos: boolean; contas: boolean }[]
   tabelas: { tabela: TabelaBanco | 'clientes'; nome: string; linhas: number }[]
 }
 
@@ -219,4 +229,17 @@ export type { ClasseOperacao, ResumoOperacao } from '../features/faturamento/cla
 export type PedidoRegraOperacao = {
   operacao: string
   classe: import('../features/faturamento/classificacao').ClasseOperacao | null
+}
+
+/** Financeiro (recebimentos e pagamentos). */
+export type {
+  ResultadoFinanceiro,
+  TotaisFinanceiro,
+} from '../features/financeiro/relatorio-financeiro'
+/** Contatos dos relatórios financeiros. GET/PUT /api/banco/contatos-financeiros */
+export type { ResumoContato } from '../features/financeiro/contatos'
+export type { TipoContatoFinanceiro } from '../nucleo/tipos'
+export type PedidoContatoFinanceiro = {
+  nome: string
+  tipo: import('../nucleo/tipos').TipoContatoFinanceiro | null
 }

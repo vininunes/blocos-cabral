@@ -21,9 +21,11 @@ import type {
   ArquivoImportado,
   ClasseOperacao,
   Cliente,
+  ContatoFinanceiro,
   ContatoLido,
   ItemPedido,
   ItemProposta,
+  LancamentoFinanceiro,
   MetaVendas,
   Nota,
   Proposta,
@@ -32,11 +34,17 @@ import type {
   RegraOperacao,
   ResumoImportacao,
   TipoArquivo,
+  TipoContatoFinanceiro,
   ValorTotalPedido,
 } from '../../nucleo/tipos'
-import { chaveNome, fmtData, norm } from '../../nucleo/utils'
+import { chaveNome, fmtData, fmtMoeda, norm } from '../../nucleo/utils'
 import { lerContatos } from '../clientes/leitor-contatos'
 import { lerNotasPdf, limparOperacao } from '../faturamento/leitor-notas'
+import {
+  descricaoFinanceiro,
+  lerFinanceiroPdf,
+  type FinanceiroLido,
+} from '../financeiro/leitor-financeiro'
 import { lerVendas } from '../pedidos/leitor-vendas'
 import { lerOrcamentos } from '../propostas/leitor-orcamentos'
 import { detectarTipo } from './tipo-arquivo'
@@ -61,6 +69,10 @@ export type Tabelas = {
   valoresPedido: ValorTotalPedido[]
   /** Classe das operações das notas definida pela equipe (sobre a classificação padrão). */
   regrasOperacao: RegraOperacao[]
+  /** Recebimentos e pagamentos do mês (relatórios financeiros do Bling). */
+  financeiro: LancamentoFinanceiro[]
+  /** Tipo dos contatos financeiros definido pela equipe (sobre a sugestão do app). */
+  contatosFinanceiros: ContatoFinanceiro[]
 }
 
 const MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -93,10 +105,12 @@ const vazia = (): Tabelas => ({
   metas: [],
   valoresPedido: [],
   regrasOperacao: [],
+  financeiro: [],
+  contatosFinanceiros: [],
 })
 
 /** Tipos de arquivo que a base ainda importa (os de preços saíram na versão 3). */
-const TIPOS: readonly string[] = ['vendas', 'orcamentos', 'notas', 'contatos']
+const TIPOS: readonly string[] = ['vendas', 'orcamentos', 'notas', 'contatos', 'financeiro']
 
 /** Ordena (estável) por várias chaves; null vai para o fim, como no pandas. */
 export function ordenar<T>(linhas: T[], ...chaves: ((x: T) => string | number | null)[]): T[] {
@@ -240,6 +254,7 @@ export class Base {
       erros: [],
       mudancas: 0,
       novas_propostas: 0,
+      avisos: [],
     }
     const vistos = this.hashes()
     const ordem: Record<string, number> = {
@@ -247,16 +262,23 @@ export class Base {
       orcamentos: 1,
       notas: 2,
       contatos: 3,
+      financeiro: 4,
     }
+    const comTipo = await Promise.all(
+      arquivos.map(async (a) => ({
+        ...a,
+        tipo: a.tipo || (await detectarTipo(a.nome, a.conteudo)),
+      }))
+    )
     const fila = ordenar(
-      arquivos.map((a) => ({ ...a, tipo: a.tipo || detectarTipo(a.nome, a.conteudo) })),
+      comTipo,
       (a) => ordem[a.tipo] ?? 9,
       (a) => a.nome
     )
     for (const { nome, conteudo, tipo } of fila) {
       if (!tipo) {
         resumo.erros.push(
-          `${nome}: tipo não reconhecido (não parece um export de orçamentos, vendas ou contatos do Bling, nem o PDF de notas)`
+          `${nome}: tipo não reconhecido (não parece um export de orçamentos, vendas ou contatos do Bling, nem o PDF de notas ou de recebimentos/pagamentos)`
         )
         continue
       }
@@ -269,13 +291,25 @@ export class Base {
         continue
       }
       let n: number
+      let detalhe: string | undefined
       try {
         if (tipo === 'vendas') n = this.importarVendas(lerVendas(conteudo, nome))
         else if (tipo === 'orcamentos') {
           const { propostas, itens } = lerOrcamentos(conteudo, nome)
           n = this.importarOrcamentos(propostas, itens, resumo)
         } else if (tipo === 'contatos') n = this.importarContatos(lerContatos(conteudo))
-        else n = this.importarNotas(await lerNotasPdf(conteudo, nome))
+        else if (tipo === 'financeiro') {
+          const lido = await lerFinanceiroPdf(conteudo, nome)
+          resumo.avisos.push(...lido.avisos)
+          detalhe = descricaoFinanceiro(lido)
+          const anterior = this.t.arquivos.find(
+            (a) => a.tipo === 'financeiro' && a.detalhe === detalhe && a.hash !== h
+          )
+          if (anterior) resumo.avisos.push(`${nome} substitui ${anterior.arquivo} (${detalhe}).`)
+          n = this.importarFinanceiro(lido, h)
+          const aviso = this.conferirTotaisFinanceiro(lido.mes, lido.tipo)
+          if (aviso) resumo.avisos.push(aviso)
+        } else n = this.importarNotas(await lerNotasPdf(conteudo, nome))
       } catch (e) {
         // mostra o erro do arquivo e segue com os outros
         resumo.erros.push(`${nome}: ${e instanceof Error ? e.message : String(e)}`)
@@ -289,6 +323,7 @@ export class Base {
           importado_em: agora(),
           linhas: n,
           hash: h,
+          ...(detalhe ? { detalhe } : {}),
         },
       ]
       vistos.set(h, nome)
@@ -322,6 +357,45 @@ export class Base {
       (r) => r.pedido
     )
     return ids.size
+  }
+
+  /**
+   * Um relatório financeiro substitui o anterior do mesmo mês, tipo e agrupamento (o arquivo
+   * substituído sai da lista de arquivos).
+   */
+  private importarFinanceiro(lido: FinanceiroLido, hash: string) {
+    const mesma = (x: { mes: string; tipo: string; agrupamento: string }) =>
+      x.mes === lido.mes && x.tipo === lido.tipo && x.agrupamento === lido.agrupamento
+    const substituidos = new Set(this.t.financeiro.filter(mesma).map((x) => x.arquivo))
+    substituidos.delete(hash)
+    this.t.arquivos = this.t.arquivos.filter((a) => !substituidos.has(a.hash))
+    this.t.financeiro = [
+      ...this.t.financeiro.filter((x) => !mesma(x)),
+      ...lido.linhas.map((l) => ({
+        mes: lido.mes,
+        tipo: lido.tipo,
+        agrupamento: lido.agrupamento,
+        nome: l.nome,
+        valor: l.valor,
+        arquivo: hash,
+      })),
+    ]
+    return lido.linhas.length
+  }
+
+  /** Total por contato x total por conta do mesmo mês e tipo (aviso quando não fecham). */
+  conferirTotaisFinanceiro(mes: string, tipo: LancamentoFinanceiro['tipo']): string | null {
+    const soma = (ag: string) => {
+      const ls = this.t.financeiro.filter(
+        (x) => x.mes === mes && x.tipo === tipo && x.agrupamento === ag
+      )
+      return ls.length ? ls.reduce((s, x) => s + x.valor, 0) : null
+    }
+    const contato = soma('contato'),
+      conta = soma('conta')
+    if (contato === null || conta === null || Math.abs(contato - conta) <= 0.05) return null
+    const rot = tipo === 'recebimento' ? 'Recebimentos' : 'Pagamentos'
+    return `${rot} ${mes.slice(5)}/${mes.slice(0, 4)}: o total por contato (${fmtMoeda(contato)}) não bate com o total por conta (${fmtMoeda(conta)}).`
   }
 
   private importarNotas(novas: Nota[]) {
@@ -635,6 +709,27 @@ export class Base {
     if (classe) this.t.regrasOperacao.push({ operacao, classe, atualizado_em: agora() })
   }
 
+  // ------------------------------------------------------------ contatos financeiros
+
+  /** Tipo do contato financeiro definido pela equipe; `null` volta para a sugestão do app. */
+  salvarContatoFinanceiro(nome: string, tipo: TipoContatoFinanceiro | null) {
+    if (!nome) throw new Error('Contato não informado.')
+    const validos: string[] = [
+      'cliente',
+      'banco',
+      'transferencia',
+      'fornecedor',
+      'pessoal',
+      'impostos',
+      'outro',
+      'nao_identificado',
+    ]
+    if (tipo !== null && !validos.includes(tipo)) throw new Error(`Tipo inválido: ${tipo}`)
+    const chave = norm(nome)
+    this.t.contatosFinanceiros = this.t.contatosFinanceiros.filter((c) => norm(c.nome) !== chave)
+    if (tipo) this.t.contatosFinanceiros.push({ nome, tipo, atualizado_em: agora() })
+  }
+
   // ------------------------------------------------------------ desfazer importação
 
   /**
@@ -675,6 +770,7 @@ export class Base {
       metas: this.t.metas,
       valoresPedido: this.t.valoresPedido,
       regrasOperacao: this.t.regrasOperacao,
+      contatosFinanceiros: this.t.contatosFinanceiros,
     }
     this.sincronizarClientes()
     return {

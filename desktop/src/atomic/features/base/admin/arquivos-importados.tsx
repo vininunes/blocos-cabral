@@ -8,13 +8,12 @@ import { ConfirmationDialog } from '@/atomic/base-components/confirmation-dialog
 import { Loading } from '@/atomic/base-components/loading'
 import Tooltip from '@/atomic/base-components/tooltip'
 
+import { useDesfazerImportacaoMutation } from '@/atomic/features/base/hooks/queries/use-base-queries'
+
 import { BancoTabela } from '@/shared/tabela/components/tabela-banco'
+import { useTabelaBancoQuery } from '@/shared/tabela/hooks/queries/use-tabela-queries'
 
 import { RelatorioImportacaoDialog } from '../components/importacao-dialog'
-import {
-  useDesfazerImportacaoMutation,
-  useTabelaBancoQuery,
-} from '../hooks/queries/use-banco-queries'
 
 /** Arquivos importados: importar qualquer arquivo do Bling e desfazer uma importação. */
 export function BancoArquivos() {

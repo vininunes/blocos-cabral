@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from '@/atomic/base-components/dialog'
 
-import { useLancarProvisaoEmLoteMutation } from '@/atomic/features/base/hooks/queries/use-banco-queries'
+import { useLancarProvisaoEmLoteMutation } from '@/atomic/features/provisao/hooks/queries/use-provisao-queries'
 
 import {
   mesDoAno,

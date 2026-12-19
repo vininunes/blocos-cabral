@@ -1,6 +1,5 @@
 export const relatorioTextsPTBR = {
   relatorio: {
-    titulo: 'Relatório de Operações',
     abas: {
       indicadores: 'Indicadores',
       'visao-geral': 'Visão geral',
@@ -12,7 +11,6 @@ export const relatorioTextsPTBR = {
       provisao: 'Provisão',
       detalhamento: 'Detalhamento',
     },
-    telas: { relatorio: 'Relatório', banco: 'Banco de dados' },
     vazio: {
       titulo: 'Base vazia',
       descricao:

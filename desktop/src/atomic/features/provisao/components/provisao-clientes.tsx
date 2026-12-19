@@ -13,7 +13,7 @@ import { PageActionSearch } from '@/atomic/components/page-actions/page-action-s
 
 import { SeloAbc } from '@/atomic/features/clientes/components/selo-abc'
 
-import { useClientesQuery } from '@/atomic/features/base/hooks/queries/use-banco-queries'
+import { useClientesQuery } from '@/atomic/features/clientes/hooks/queries/use-clientes-queries'
 
 import { CabecalhoOrdenavel } from '@/shared/tabela/components/cabecalho-ordenavel'
 import { TabelaVirtual } from '@/shared/tabela/components/tabela-virtual'

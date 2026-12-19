@@ -15,7 +15,7 @@ import {
   useProjecaoQuery,
   useSalvarMetasMutation,
   useSalvarValorTotalMutation,
-} from '@/atomic/features/base/hooks/queries/use-banco-queries'
+} from '@/atomic/features/provisao/hooks/queries/use-provisao-queries'
 
 import { CabecalhoOrdenavel } from '@/shared/tabela/components/cabecalho-ordenavel'
 import { useOrdenacao } from '@/shared/tabela/hooks/use-ordenacao'

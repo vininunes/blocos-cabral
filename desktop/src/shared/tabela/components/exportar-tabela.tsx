@@ -6,9 +6,9 @@ import { toast } from 'sonner'
 
 import { Button } from '@/atomic/base-components/button'
 
-import { exportarTabela } from '@/atomic/features/base/api/http-banco'
-
 import { abrirArquivo } from '@/shared/saida/api/http-saida'
+
+import { exportarTabela } from '../api/http-tabela'
 
 /**
  * Exportar a tabela da aba em .xlsx: as linhas que estão na tela (busca e ordenação). O arquivo

@@ -1,41 +1,12 @@
 import { relatorioApiInstance } from '@/services/relatorio-api-instance'
 import type {
-  ArquivoGerado,
-  ConteudoTabela,
-  EstadoBanco,
-  PedidoClientes,
-  PedidoExportarTabela,
   PedidoMetas,
   PedidoProvisaoLote,
   PedidoProvisoes,
   PedidoValorTotal,
   Provisao,
-  RespostaClientes,
-  RespostaDesfazer,
   ResultadoProjecao,
-  TabelaBanco,
 } from '@server/relatorio/api-tipos'
-
-export async function fetchEstadoBanco(signal?: AbortSignal) {
-  return (await relatorioApiInstance.get<EstadoBanco>('/banco', { signal })).data
-}
-
-export async function fetchTabelaBanco(tabela: TabelaBanco, signal?: AbortSignal) {
-  return (await relatorioApiInstance.get<ConteudoTabela>(`/banco/tabela/${tabela}`, { signal }))
-    .data
-}
-
-export async function fetchClientes(signal?: AbortSignal) {
-  return (await relatorioApiInstance.get<RespostaClientes>('/banco/clientes', { signal })).data
-}
-
-export async function salvarClientes(pedido: PedidoClientes) {
-  await relatorioApiInstance.put('/banco/clientes', pedido)
-}
-
-export async function desfazerImportacao(hash: string) {
-  return (await relatorioApiInstance.delete<RespostaDesfazer>(`/banco/arquivos/${hash}`)).data
-}
 
 export async function fetchProvisoes(cliente: string, signal?: AbortSignal) {
   return (
@@ -69,9 +40,4 @@ export async function salvarMetas(pedido: PedidoMetas) {
 
 export async function salvarValorTotal(pedido: PedidoValorTotal) {
   return (await relatorioApiInstance.put<ResultadoProjecao>('/projecao/valor-total', pedido)).data
-}
-
-/** Gera em saida/ o .xlsx de uma tabela do Banco de dados (as linhas da tela). */
-export async function exportarTabela(pedido: PedidoExportarTabela) {
-  return (await relatorioApiInstance.post<ArquivoGerado>('/exportar/tabela', pedido)).data
 }

@@ -1,7 +1,5 @@
-import { useEffect, useRef } from 'react'
-
 import { useAtom } from 'jotai'
-import { BarChart3, Database, FileSpreadsheet } from 'lucide-react'
+import { Database, FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/atomic/base-components/button'
@@ -10,23 +8,18 @@ import { Loading } from '@/atomic/base-components/loading'
 import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty-state'
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
+import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
 import { RelatorioIndicadores } from '@/atomic/features/kpis/components/kpis-cartoes'
 import { RelatorioAcompanhamento } from '@/atomic/features/pedidos/components/acompanhamento'
 import { RelatorioPedidos } from '@/atomic/features/pedidos/components/pedidos-lista'
+import { RankingProdutos } from '@/atomic/features/produtos/components/ranking-produtos'
 import { RelatorioProvisao } from '@/atomic/features/provisao/components/provisao'
+import { RankingVendedores } from '@/atomic/features/vendedores/components/ranking-vendedores'
 
-import { Banco } from '@/atomic/modules/admin'
-
-import { RelatorioRanking } from '@/shared/ranking/components/ranking'
 import {
   useEstadoBaseQuery,
   useRelatorioQuery,
 } from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
-import { relatorioFiltrosAtom } from '@/shared/relatorio/store/periodo-state'
-
-import { RelatorioHeader } from '@/app/layout/components/app-header'
-
-import { DESKTOP_PLATFORM } from '@/config/desktop'
 
 import { RelatorioDetalhamento } from './components/aba-detalhamento'
 import { RelatorioVisaoGeral } from './components/aba-visao-geral'
@@ -37,22 +30,8 @@ import {
   RelatorioTipoPeriodo,
 } from './components/barra-periodo/relatorio-filtros-barra'
 import { RelatorioPeriodoFaixa } from './components/barra-periodo/relatorio-periodo-faixa'
-import { RelatorioExportacaoMenu } from './components/exportar-menu'
 import { RELATORIO_TABS, type RelatorioTab } from './constants/relatorio-tabs'
-import { relatorioTabAtom, telaAtom, type Tela } from './store/relatorio-state'
-
-/** Leva o período para o último dia coberto por todas as fontes ao abrir e após cada importação. */
-function useAncoraInicial() {
-  const { data: estado } = useEstadoBaseQuery()
-  const [, setF] = useAtom(relatorioFiltrosAtom)
-  const vista = useRef<string | null>(null)
-  useEffect(() => {
-    if (!estado || estado.vazia || estado.ancoraPadrao === vista.current) return
-    vista.current = estado.ancoraPadrao
-    setF((f) => ({ ...f, ancora: estado.ancoraPadrao }))
-  }, [estado, setF])
-  return estado
-}
+import { relatorioTabAtom } from './store/relatorio-state'
 
 function Conteudo() {
   const { t } = useTranslation()
@@ -90,9 +69,9 @@ function Conteudo() {
         {tab === 'visao-geral' && <RelatorioVisaoGeral rel={rel} />}
         {tab === 'pedidos' && <RelatorioPedidos rel={rel} />}
         {tab === 'acompanhamento' && <RelatorioAcompanhamento rel={rel} />}
-        {tab === 'vendedores' && <RelatorioRanking rel={rel} ranking="vendedores" />}
-        {tab === 'clientes' && <RelatorioRanking rel={rel} ranking="clientes" />}
-        {tab === 'produtos' && <RelatorioRanking rel={rel} ranking="produtos" />}
+        {tab === 'vendedores' && <RankingVendedores rel={rel} />}
+        {tab === 'clientes' && <RankingClientes rel={rel} />}
+        {tab === 'produtos' && <RankingProdutos rel={rel} />}
         {tab === 'provisao' && <RelatorioProvisao rel={rel} />}
         {tab === 'detalhamento' && <RelatorioDetalhamento rel={rel} />}
       </div>
@@ -100,69 +79,24 @@ function Conteudo() {
   )
 }
 
-/** Relatório de Operações: header com a navegação (Relatório | Banco de dados) e a tela aberta. */
-export function Relatorio() {
+/** Relatório de Operações: barra de período, abas e o conteúdo da aba aberta. */
+export function Relatorio({ onIrAdmin }: { onIrAdmin: () => void }) {
   const { t } = useTranslation()
-  const estado = useAncoraInicial()
-  const [tela, setTela] = useAtom(telaAtom)
-  const exportar = estado && !estado.vazia && <RelatorioExportacaoMenu />
-  const abasTela = (
-    <PageActionTabs
-      tabs={[
-        {
-          value: 'relatorio',
-          label: t('relatorio.telas.relatorio'),
-          icon: <BarChart3 className="size-3.5" />,
-        },
-        {
-          value: 'banco',
-          label: t('relatorio.telas.banco'),
-          icon: <Database className="size-3.5" />,
-        },
-      ]}
-      value={tela}
-      onValueChange={(v) => setTela(v as Tela)}
-    />
-  )
-
-  return (
-    <div className="flex h-full flex-col">
-      {/* macOS (botões da janela à esquerda): Exportar e abas à direita. Windows/navegador
-          (botões da janela à direita): abas à esquerda, Exportar à direita. */}
-      <RelatorioHeader
-        left={DESKTOP_PLATFORM === 'darwin' ? undefined : abasTela}
-        right={
-          DESKTOP_PLATFORM === 'darwin' ? (
-            <>
-              {exportar}
-              {abasTela}
-            </>
-          ) : (
-            exportar
-          )
-        }
-      />
-      <div className={`min-h-0 flex-1 ${tela === 'banco' ? 'overflow-hidden' : 'overflow-auto'}`}>
-        {tela === 'banco' ? (
-          <Banco />
-        ) : !estado ? (
-          <Loading text="" className="h-64" />
-        ) : estado.vazia ? (
-          <div className="flex h-full flex-col items-center justify-center gap-4">
-            <DetailsEmptyState
-              className="h-auto"
-              icon={<FileSpreadsheet />}
-              title={t('relatorio.vazio.titulo')}
-              description={t('relatorio.vazio.descricao')}
-            />
-            <Button onClick={() => setTela('banco')}>
-              <Database className="size-4" /> {t('relatorio.vazio.irBanco')}
-            </Button>
-          </div>
-        ) : (
-          <Conteudo />
-        )}
+  const { data: estado } = useEstadoBaseQuery()
+  if (!estado) return <Loading text="" className="h-64" />
+  if (estado.vazia)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <DetailsEmptyState
+          className="h-auto"
+          icon={<FileSpreadsheet />}
+          title={t('relatorio.vazio.titulo')}
+          description={t('relatorio.vazio.descricao')}
+        />
+        <Button onClick={onIrAdmin}>
+          <Database className="size-4" /> {t('relatorio.vazio.irBanco')}
+        </Button>
       </div>
-    </div>
-  )
+    )
+  return <Conteudo />
 }

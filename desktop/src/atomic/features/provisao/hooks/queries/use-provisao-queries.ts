@@ -1,64 +1,20 @@
-import type { TabelaBanco } from '@server/relatorio/api-tipos'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { RELATORIO_BASE_QUERY_KEY } from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
+import {
+  BANCO_QUERY_KEY,
+  RELATORIO_BASE_QUERY_KEY,
+} from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
 
 import {
-  desfazerImportacao,
-  fetchClientes,
-  fetchEstadoBanco,
   fetchProjecao,
   fetchProvisoes,
-  fetchTabelaBanco,
   lancarProvisaoEmLote,
-  salvarClientes,
   salvarMetas,
   salvarProvisoes,
   salvarValorTotal,
-} from '../../api/http-banco'
+} from '../../api/http-provisao'
 
-// mesmo prefixo das queries do relatório: importar/desfazer/salvar invalida tudo de uma vez
-const CHAVE = [...RELATORIO_BASE_QUERY_KEY, 'banco'] as const
-
-export function useEstadoBancoQuery() {
-  return useQuery({
-    queryKey: [...CHAVE, 'estado'],
-    queryFn: ({ signal }) => fetchEstadoBanco(signal),
-    staleTime: Infinity,
-  })
-}
-
-export function useTabelaBancoQuery(tabela: TabelaBanco) {
-  return useQuery({
-    queryKey: [...CHAVE, 'tabela', tabela],
-    queryFn: ({ signal }) => fetchTabelaBanco(tabela, signal),
-    staleTime: Infinity,
-  })
-}
-
-export function useClientesQuery() {
-  return useQuery({
-    queryKey: [...CHAVE, 'clientes'],
-    queryFn: ({ signal }) => fetchClientes(signal),
-    staleTime: Infinity,
-  })
-}
-
-export function useSalvarClientesMutation() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: salvarClientes,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RELATORIO_BASE_QUERY_KEY }),
-  })
-}
-
-export function useDesfazerImportacaoMutation() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: desfazerImportacao,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RELATORIO_BASE_QUERY_KEY }),
-  })
-}
+const CHAVE = BANCO_QUERY_KEY
 
 export function useProvisoesQuery(cliente: string | null) {
   return useQuery({

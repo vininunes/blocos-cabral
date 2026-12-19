@@ -36,7 +36,7 @@ function BotoesJanelaInativa() {
  * centralizados · ações à direita. No app instalado é a continuação da barra de
  * título: os botões da janela ficam sobre ele e arrastar move a janela.
  */
-export function RelatorioHeader({ left, right }: { left?: ReactNode; right?: ReactNode }) {
+export function AppHeader({ left, right }: { left?: ReactNode; right?: ReactNode }) {
   const { t } = useTranslation()
   const emFoco = useJanelaEmFoco()
   return (
@@ -60,7 +60,7 @@ export function RelatorioHeader({ left, right }: { left?: ReactNode; right?: Rea
           Blocos Cabral
         </span>
         <FloatCard className="flex h-7 items-center rounded-full bg-primary px-3 text-xs text-primary-foreground whitespace-nowrap shrink-0">
-          {t('relatorio.titulo')}
+          {t('app.titulo')}
         </FloatCard>
       </div>
 

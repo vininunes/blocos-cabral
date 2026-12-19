@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/atomic/base-components/toggle-gr
 
 import { PageActionSearch } from '@/atomic/components/page-actions/page-action-search'
 
-import { useClientesQuery } from '@/atomic/features/base/hooks/queries/use-banco-queries'
+import { useClientesQuery } from '@/atomic/features/clientes/hooks/queries/use-clientes-queries'
 
 import { CabecalhoOrdenavel } from '@/shared/tabela/components/cabecalho-ordenavel'
 import { BancoExportar } from '@/shared/tabela/components/exportar-tabela'

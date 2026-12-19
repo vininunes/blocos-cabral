@@ -6,6 +6,8 @@ import { relatorioConsultaAtom } from '../../store/periodo-state'
 
 /** Prefixo das queries que dependem da base (invalidadas após importar ou gravar dados). */
 export const RELATORIO_BASE_QUERY_KEY = ['relatorio'] as const
+/** Queries das telas de administração da base: mesmo prefixo, invalidadas junto. */
+export const BANCO_QUERY_KEY = [...RELATORIO_BASE_QUERY_KEY, 'banco'] as const
 
 export function useEstadoBaseQuery() {
   return useQuery({

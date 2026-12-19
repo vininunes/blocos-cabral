@@ -16,12 +16,17 @@ import { Loading } from '@/atomic/base-components/loading'
 
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
-import { useEstadoBancoQuery } from '@/atomic/features/base/hooks/queries/use-banco-queries'
+import { useEstadoBancoQuery } from '@/atomic/features/base/hooks/queries/use-base-queries'
 
 import { BancoArquivos } from '@/atomic/features/base/admin/arquivos-importados'
 import { BancoCobertura } from '@/atomic/features/base/admin/cobertura'
-import { BancoTabelaAba } from '@/atomic/features/base/admin/tabela-aba'
 import { BancoClientes } from '@/atomic/features/clientes/admin/clientes-admin'
+import { NotasAdmin } from '@/atomic/features/faturamento/admin/notas-admin'
+import { PedidosAdmin } from '@/atomic/features/pedidos/admin/pedidos-admin'
+import {
+  ItensPropostasAdmin,
+  PropostasAdmin,
+} from '@/atomic/features/propostas/admin/propostas-admin'
 
 type Aba = TabelaBanco | 'clientes'
 const ICONES: Record<Aba, typeof Database> = {
@@ -34,8 +39,11 @@ const ICONES: Record<Aba, typeof Database> = {
 }
 const ORDEM: Aba[] = ['propostas', 'itensPropostas', 'pedidos', 'notas', 'clientes', 'arquivos']
 
-/** Banco de dados: período com dados, as tabelas da base e a importação de cada uma. */
-export function Banco() {
+/**
+ * Admin (Banco de dados): período com dados de cada fonte e as páginas de cada feature —
+ * tabelas de propostas, pedidos, notas e clientes, e os arquivos importados (base).
+ */
+export function Admin() {
   const { data: estado } = useEstadoBancoQuery()
   const [aba, setAba] = useState<Aba>('propostas')
   if (!estado) return <Loading text="" className="h-64" />
@@ -60,13 +68,12 @@ export function Banco() {
         />
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
-        {aba === 'clientes' ? (
-          <BancoClientes />
-        ) : aba === 'arquivos' ? (
-          <BancoArquivos />
-        ) : (
-          <BancoTabelaAba key={aba} tabela={aba} />
-        )}
+        {aba === 'propostas' && <PropostasAdmin />}
+        {aba === 'itensPropostas' && <ItensPropostasAdmin />}
+        {aba === 'pedidos' && <PedidosAdmin />}
+        {aba === 'notas' && <NotasAdmin />}
+        {aba === 'clientes' && <BancoClientes />}
+        {aba === 'arquivos' && <BancoArquivos />}
       </div>
     </div>
   )

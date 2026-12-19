@@ -17,7 +17,7 @@ import { Loading } from '@/atomic/base-components/loading'
 import {
   useProvisoesQuery,
   useSalvarProvisoesMutation,
-} from '@/atomic/features/base/hooks/queries/use-banco-queries'
+} from '@/atomic/features/provisao/hooks/queries/use-provisao-queries'
 
 import {
   mesDoAno,

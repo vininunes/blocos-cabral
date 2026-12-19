@@ -9,6 +9,7 @@ import { diasUteisDoMes, diaUtil } from '../../nucleo/dias-uteis'
 import type { Periodo } from '../../nucleo/periodo'
 import type { Provisao } from '../../nucleo/tipos'
 import { chaveCliente, type Base } from '../base/base'
+import { notasFaturadas } from '../faturamento/classificacao'
 
 export type ResultadoProvisao = {
   /** Totais dos clientes com provisão no período. */
@@ -61,9 +62,9 @@ export function calcularProvisao(
     if (m.size) prov.set(cliente, m)
   }
 
-  // realizado (notas) dia a dia por cliente
+  // realizado (faturamento: notas de venda e entrega futura 5116) dia a dia por cliente
   const real = new Map<string, Map<Dia, number>>()
-  for (const n of base.notas) {
+  for (const n of notasFaturadas(base)) {
     const d = dia(n.data)
     if (!d || d < per.inicio || d > per.fim) continue
     const k = chaveCliente(n.cnpj, n.cliente)

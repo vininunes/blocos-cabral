@@ -23,8 +23,14 @@ export async function baseCom(nomes = ARQS) {
 }
 
 /** Igualdade profunda com tolerância numérica (somas em ordem diferente do pandas). */
-export function diferencas(a: unknown, b: unknown, onde = '$', out: string[] = []): string[] {
-  if (out.length > 20) return out
+export function diferencas(
+  a: unknown,
+  b: unknown,
+  onde = '$',
+  out: string[] = [],
+  limite = 20
+): string[] {
+  if (out.length > limite) return out
   if (typeof a === 'number' && typeof b === 'number') {
     if (Math.abs(a - b) > 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)))
       out.push(`${onde}: ${a} != ${b}`)
@@ -33,7 +39,7 @@ export function diferencas(a: unknown, b: unknown, onde = '$', out: string[] = [
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) out.push(`${onde}: tamanho ${a.length} != ${b.length}`)
     for (let i = 0; i < Math.min(a.length, b.length); i++)
-      diferencas(a[i], b[i], `${onde}[${i}]`, out)
+      diferencas(a[i], b[i], `${onde}[${i}]`, out, limite)
     return out
   }
   if (a && b && typeof a === 'object' && typeof b === 'object') {
@@ -42,7 +48,8 @@ export function diferencas(a: unknown, b: unknown, onde = '$', out: string[] = [
         (a as Record<string, unknown>)[k],
         (b as Record<string, unknown>)[k],
         `${onde}.${k}`,
-        out
+        out,
+        limite
       )
     return out
   }

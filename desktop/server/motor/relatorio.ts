@@ -5,6 +5,8 @@
  */
 import type { Base } from '../features/base/base'
 import * as clientesFeature from '../features/clientes/relatorio-clientes'
+import { notasFaturadas } from '../features/faturamento/classificacao'
+import * as faturamentoFeature from '../features/faturamento/relatorio-faturamento'
 import * as kpisFeature from '../features/kpis/relatorio-kpis'
 import * as pedidosFeature from '../features/pedidos/relatorio-pedidos'
 import * as produtosFeature from '../features/produtos/relatorio-produtos'
@@ -13,7 +15,7 @@ import * as vendedoresFeature from '../features/vendedores/relatorio-vendedores'
 import * as C from '../nucleo/config'
 import { dia, difDias, type Dia } from '../nucleo/datas'
 import { ANTERIOR, Periodo, SEM_COMPARACAO, type ModoComparacao } from '../nucleo/periodo'
-import type { ItemPedido, Proposta } from '../nucleo/tipos'
+import type { ItemPedido, Nota, Proposta } from '../nucleo/tipos'
 import { cidadeDe, desc, diferenca, entre, soma, somaPor } from './auxiliares'
 
 export const TODOS = 'Todos'
@@ -23,13 +25,16 @@ export const APROVADOS: string[] = [C.APROVADO, C.ENTREGUE, C.FATURADO]
 
 /** organização dos cartões (relatório completo): destaques + blocos na ordem do fluxo da venda */
 export const GRUPOS_TODOS: [string, string[]][] = [
-  ['Destaques', ['Faturamento (notas)', 'Entregue (pedidos)', 'Vendas aprovadas']],
+  ['Destaques', ['Faturamento (vendas)', 'Entregue (pedidos)', 'Vendas aprovadas']],
   [
     'Propostas',
     ['Propostas emitidas', 'Taxa de aprovação', 'Propostas canceladas', 'Carteira em processo'],
   ],
   ['Pedidos', ['Pedidos entregues', 'Aguardando nota']],
-  ['Faturamento', ['Notas emitidas', 'Ticket médio por nota', 'Clientes faturados']],
+  [
+    'Faturamento',
+    ['Notas emitidas', 'Ticket médio por nota', 'Clientes faturados', 'Total das notas (Bling)'],
+  ],
 ]
 export const DIMENSOES = {
   Clientes: ['cliente', 'Cliente'],
@@ -104,6 +109,8 @@ export class Relatorio {
   /** Último dia com qualquer dado (cache: a carteira consulta para cada proposta). */
   private _ultimoDia: Dia | null = null
   readonly peds: ItemPedido[]
+  /** Notas que entram no faturamento: venda e venda de entrega futura (5116). */
+  readonly notasFaturadas: Nota[]
   readonly props: Props[]
 
   /**
@@ -120,6 +127,7 @@ export class Relatorio {
     this.ant = comparar ?? p.anterior()
     this.compara = modo !== SEM_COMPARACAO
     this.peds = base.pedidosAgregados()
+    this.notasFaturadas = notasFaturadas(base)
     this.props = base.propostas.map((r) => ({
       ...r,
       data: dia(r.data),
@@ -148,7 +156,8 @@ export class Relatorio {
   conjunto(status: string, per: Periodo = this.p): Registro[] {
     const { inicio: ini, fim } = per
     if (status === C.FATURADO) {
-      return this.base.notas
+      // só as notas que entram no faturamento (venda e entrega futura 5116)
+      return this.notasFaturadas
         .filter((n) => entre(dia(n.data), ini, fim))
         .map((n) => ({
           chave: n.nf,
@@ -426,6 +435,16 @@ export class Relatorio {
     }
   }
 
+  /** Notas do período por tipo de operação (classe, CFOP, quantidade, valor e se conta). */
+  operacoes(): Tabela {
+    return faturamentoFeature.operacoes(this)
+  }
+
+  /** Notas do período fora do faturamento (simples faturamento, remessas, devoluções...). */
+  foraDoFaturamento(): Tabela {
+    return faturamentoFeature.foraDoFaturamento(this)
+  }
+
   // ------------------------------------------------------------ Excel
 
   /** Abas do Excel do relatório (port de tabelas_excel). Indicadores trazem o formato por linha. */
@@ -470,12 +489,15 @@ export class Relatorio {
       delete t.Acumulado
       delete t['Altas e quedas']
     }
+    if (this.filtro === TODOS || this.filtro === C.FATURADO)
+      t['Faturamento por operação'] = this.operacoes()
     if (this.filtro === TODOS) {
       t.Funil = this.funil()
       t.Aprovadas = this.lista(C.APROVADO)
       t.Canceladas = this.lista(C.CANCELADO)
       t['Aguardando nota'] = this.aguardandoNota()
       t.Notas = this.lista(C.FATURADO)
+      t['Fora do faturamento'] = this.foraDoFaturamento()
     } else {
       t.Detalhamento = this.lista()
       if (this.filtro === C.ENTREGUE) t['Aguardando nota'] = this.aguardandoNota()

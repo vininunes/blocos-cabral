@@ -19,6 +19,7 @@ import * as C from '../../nucleo/config'
 import { addDias, agora, dia, difDias, difDiasAbs, type Data, type Dia } from '../../nucleo/datas'
 import type {
   ArquivoImportado,
+  ClasseOperacao,
   Cliente,
   ContatoLido,
   ItemPedido,
@@ -28,6 +29,7 @@ import type {
   Proposta,
   PropostaLida,
   Provisao,
+  RegraOperacao,
   ResumoImportacao,
   TipoArquivo,
   ValorTotalPedido,
@@ -57,6 +59,8 @@ export type Tabelas = {
   /** Quadro de projeção: metas do mês e valor total do pedido por cliente (dados da equipe). */
   metas: MetaVendas[]
   valoresPedido: ValorTotalPedido[]
+  /** Classe das operações das notas definida pela equipe (sobre a classificação padrão). */
+  regrasOperacao: RegraOperacao[]
 }
 
 const MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -88,6 +92,7 @@ const vazia = (): Tabelas => ({
   provisoes: [],
   metas: [],
   valoresPedido: [],
+  regrasOperacao: [],
 })
 
 /** Tipos de arquivo que a base ainda importa (os de preços saíram na versão 3). */
@@ -612,6 +617,24 @@ export class Base {
     if (v !== null) this.t.valoresPedido.push({ cliente, valor: v, atualizado_em: agora() })
   }
 
+  // ------------------------------------------------------------ classificação das operações
+
+  /** Classe da operação definida pela equipe; `null` volta para a classificação padrão. */
+  salvarRegraOperacao(operacao: string, classe: ClasseOperacao | null) {
+    if (!operacao) throw new Error('Operação não informada.')
+    const validas: string[] = [
+      'venda',
+      'entrega_futura',
+      'simples_faturamento',
+      'outras_saidas',
+      'devolucao',
+    ]
+    if (classe !== null && !validas.includes(classe)) throw new Error(`Classe inválida: ${classe}`)
+    const chave = norm(operacao)
+    this.t.regrasOperacao = this.t.regrasOperacao.filter((r) => norm(r.operacao) !== chave)
+    if (classe) this.t.regrasOperacao.push({ operacao, classe, atualizado_em: agora() })
+  }
+
   // ------------------------------------------------------------ desfazer importação
 
   /**
@@ -651,6 +674,7 @@ export class Base {
       provisoes: this.t.provisoes,
       metas: this.t.metas,
       valoresPedido: this.t.valoresPedido,
+      regrasOperacao: this.t.regrasOperacao,
     }
     this.sincronizarClientes()
     return {

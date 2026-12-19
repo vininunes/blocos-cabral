@@ -9,6 +9,11 @@ import { gerarPpt, nomeArquivo } from '../exportacao/ppt'
 import { Base, guardarEmEntrada } from '../features/base/base'
 import { detectarTipo } from '../features/base/tipo-arquivo'
 import { indicadoresClientes } from '../features/clientes/clientes'
+import {
+  operacoesSemClasse,
+  resumoOperacoes,
+  type ResumoOperacao,
+} from '../features/faturamento/classificacao'
 import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
 import { calcularProjecao } from '../features/provisao/projecao'
 import { calcularProvisao } from '../features/provisao/provisao'
@@ -33,11 +38,15 @@ import type {
   PedidoMetas,
   PedidoProvisaoLote,
   PedidoProvisoes,
+  PedidoRegraOperacao,
   PedidoValorTotal,
   RespostaRelatorio,
   RespostaVerificacao,
   TabelaBanco,
 } from './api-tipos'
+
+const NOTA_FORA =
+  'Notas que não entram no faturamento: simples faturamento da entrega futura (5922), remessas, comodato, bonificação, devoluções. A classe de cada operação fica no Banco de dados → Operações.'
 
 export type Pastas = { entrada: string; dados: string; saida: string }
 
@@ -78,6 +87,7 @@ export function criarServico(pastas: Pastas) {
       ultimaImportacao: base.ultimaImportacao(),
       dataMaisRecente: dataMaisRecente(),
       ancoraPadrao: base.cobertura()[1] ?? dataMaisRecente(),
+      operacoesSemClasse: operacoesSemClasse(base),
     }
   }
 
@@ -193,11 +203,18 @@ export function criarServico(pastas: Pastas) {
             linhas: notas.linhas.filter((l) => l[notas.colunas.indexOf('Pedido')] === 'sem pedido'),
           },
         },
+        { titulo: 'Fora do faturamento', tabela: rel.foraDoFaturamento(), nota: NOTA_FORA },
       ]
     } else {
       detalhamento = [{ titulo: q.filtro, tabela: rel.lista() }]
       if (q.filtro === C.ENTREGUE)
         detalhamento.push({ titulo: 'Aguardando nota', tabela: ag, nota: notaAguardando })
+      if (q.filtro === C.FATURADO)
+        detalhamento.push({
+          titulo: 'Fora do faturamento',
+          tabela: rel.foraDoFaturamento(),
+          nota: NOTA_FORA,
+        })
     }
 
     const provisao = calcularProvisao(base, a, base.cobertura()[1])
@@ -221,6 +238,7 @@ export function criarServico(pastas: Pastas) {
       ) as Record<Dimensao, Tabela>,
       evolucao: rel.evolucao(),
       funil: q.filtro === TODOS ? rel.funil() : null,
+      operacoes: q.filtro === TODOS || q.filtro === C.FATURADO ? rel.operacoes() : null,
       vendedores: ren(rel.vendedores()),
       clientes: ren(rel.clientes(Infinity)), // todos: a aba tem busca
       produtos: ren(rel.produtos(50)),
@@ -314,6 +332,18 @@ export function criarServico(pastas: Pastas) {
     }
   }
 
+  // ------------------------------------------------------------ classificação das operações
+
+  function operacoes(): ResumoOperacao[] {
+    return resumoOperacoes(base)
+  }
+
+  function salvarRegraOperacao(pedido: PedidoRegraOperacao) {
+    base.salvarRegraOperacao(String(pedido.operacao ?? ''), pedido.classe ?? null)
+    base.salvar()
+    return operacoes()
+  }
+
   function salvarClientes(pedido: PedidoClientes) {
     base.editarClientes(pedido.edicoes)
     base.salvar()
@@ -370,6 +400,8 @@ export function criarServico(pastas: Pastas) {
     salvarValorTotal,
     clientes: () => indicadoresClientes(base),
     salvarClientes,
+    operacoes,
+    salvarRegraOperacao,
     desfazerImportacao,
     base,
     pastas,

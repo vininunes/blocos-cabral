@@ -13,6 +13,7 @@ import * as C from '../../nucleo/config'
 import { addDias, agora, dia, difDias, type Dia } from '../../nucleo/datas'
 import type { Cliente } from '../../nucleo/tipos'
 import { chaveCliente, type Base } from '../base/base'
+import { notasFaturadas } from '../faturamento/classificacao'
 import { provisaoDoMes } from '../provisao/provisao'
 
 export const LIMITE_A = 0.8
@@ -94,7 +95,8 @@ export function indicadoresClientes(base: Base): {
       }
     : null
 
-  for (const n of base.notas) {
+  // faturamento = notas de venda e entrega futura 5116 (ver faturamento/classificacao.ts)
+  for (const n of notasFaturadas(base)) {
     const a = de(chaveCliente(n.cnpj, n.cliente))
     a.faturamento += n.total_nota
     a.notas++

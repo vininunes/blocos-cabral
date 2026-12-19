@@ -185,3 +185,14 @@ export type ContatoLido = Pick<
   | 'email'
   | 'codigo_bling'
 >
+
+/** Classe de uma natureza de operação das notas (ver features/faturamento/classificacao.ts). */
+export type ClasseOperacao =
+  | 'venda'
+  | 'entrega_futura'
+  | 'simples_faturamento'
+  | 'outras_saidas'
+  | 'devolucao'
+
+/** Regra da equipe: troca a classe padrão de uma operação. */
+export type RegraOperacao = { operacao: string; classe: ClasseOperacao; atualizado_em: string }

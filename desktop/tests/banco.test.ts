@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { Base, chaveCliente, guardarEmEntrada } from '../server/features/base/base'
 import { indicadoresClientes } from '../server/features/clientes/clientes'
+import { notasFaturadas } from '../server/features/faturamento/classificacao'
 import { ARQS, arquivos, baseCom } from './comum'
 
 const csv = (linhas: string[][]) =>
@@ -22,10 +23,10 @@ describe('tabela Clientes', () => {
     for (const n of b.notas) expect(chaves.has(chaveCliente(n.cnpj, n.cliente))).toBe(true)
   })
 
-  it('faturamento por cliente fecha com o total das notas e a curva ABC segue 80/95%', async () => {
+  it('faturamento por cliente fecha com o faturamento (vendas) e a curva ABC segue 80/95%', async () => {
     const { b } = await baseCom()
     const { clientes, resumo } = indicadoresClientes(b)
-    const total = b.notas.reduce((s, n) => s + n.total_nota, 0)
+    const total = notasFaturadas(b).reduce((s, n) => s + n.total_nota, 0)
     expect(clientes.reduce((s, c) => s + c.faturamento, 0)).toBeCloseTo(total, 2)
     expect(resumo.total).toBeCloseTo(total, 2)
     expect(resumo.A.faturamento + resumo.B.faturamento + resumo.C.faturamento).toBeCloseTo(total, 2)

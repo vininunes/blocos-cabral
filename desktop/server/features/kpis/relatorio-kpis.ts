@@ -11,7 +11,7 @@ import {
   type Tabela,
 } from '../../motor/relatorio'
 import * as C from '../../nucleo/config'
-import { addDias, ano, diaSemana, difDias, formatar, intervalo, mes } from '../../nucleo/datas'
+import { addDias, ano, dia, diaSemana, difDias, formatar, intervalo, mes } from '../../nucleo/datas'
 import { Periodo } from '../../nucleo/periodo'
 import { DIAS, MESES } from '../../nucleo/utils'
 
@@ -25,6 +25,9 @@ export function kpisTodos(rel: Relatorio): KPI[] {
     const emit = rel.props.filter((r) => entre(r.data, per.inicio, per.fim))
     const decid = apr.length + can.length
     const vFat = soma(fat.map((x) => x.valor))
+    const bling = soma(
+      rel.base.notas.filter((n) => entre(dia(n.data), per.inicio, per.fim)).map((n) => n.total_nota)
+    )
     return [
       vFat,
       fat.length,
@@ -38,12 +41,13 @@ export function kpisTodos(rel: Relatorio): KPI[] {
       can.length,
       soma(car.map((x) => x.valor)),
       soma(rel.aguardandoNota(per).linhas.map((l) => l[3] as number)),
+      bling,
     ]
   }
   const a = calc(rel.p),
     b = calc(rel.ant)
   const nomes = [
-    'Faturamento (notas)',
+    'Faturamento (vendas)',
     'Notas emitidas',
     'Ticket médio por nota',
     'Clientes faturados',
@@ -55,6 +59,7 @@ export function kpisTodos(rel: Relatorio): KPI[] {
     'Propostas canceladas',
     'Carteira em processo',
     'Aguardando nota',
+    'Total das notas (Bling)',
   ]
   const fmts: FormatoKpi[] = [
     'moeda',
@@ -67,6 +72,7 @@ export function kpisTodos(rel: Relatorio): KPI[] {
     'int',
     'pct',
     'int',
+    'moeda',
     'moeda',
     'moeda',
   ]

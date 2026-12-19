@@ -37,6 +37,8 @@ export type EstadoBase = {
    * iam além das notas).
    */
   ancoraPadrao: DiaIso
+  /** Operações das notas sem classe (fora do faturamento até a equipe classificar). */
+  operacoesSemClasse: string[]
 }
 
 /** POST /api/relatorio */
@@ -91,6 +93,8 @@ export type RespostaRelatorio = {
   variacoes: Record<Dimensao, Tabela>
   evolucao: Tabela
   funil: Tabela | null
+  /** Notas do período por tipo de operação (completo e Faturado). */
+  operacoes: Tabela | null
   vendedores: Tabela
   clientes: Tabela
   produtos: Tabela
@@ -208,3 +212,11 @@ export type {
   ResultadoAcompanhamento,
   Situacao,
 } from '../features/pedidos/acompanhamento'
+
+/** Classificação das operações das notas. GET/PUT /api/banco/operacoes */
+export type { ClasseOperacao, ResumoOperacao } from '../features/faturamento/classificacao'
+/** PUT /api/banco/operacoes: classe definida pela equipe (null = volta para a padrão). */
+export type PedidoRegraOperacao = {
+  operacao: string
+  classe: import('../features/faturamento/classificacao').ClasseOperacao | null
+}

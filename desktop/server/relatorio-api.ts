@@ -14,6 +14,8 @@
 //   GET  /api/banco/tabela/:nome    conteúdo de uma tabela (propostas, itensPropostas, pedidos, notas, arquivos)
 //   GET  /api/banco/clientes        clientes com indicadores e a curva ABC
 //   PUT  /api/banco/clientes        grava grupo/segmento/situação/observações
+//   GET  /api/banco/operacoes       operações das notas com a classe (faturamento ou fora)
+//   PUT  /api/banco/operacoes       classe de uma operação definida pela equipe
 //   DELETE /api/banco/arquivos/:hash desfaz a importação de um arquivo (refaz a base sem ele)
 //   GET  /api/banco/provisoes/:cliente  provisão do cliente (total R$ por mês)
 //   PUT  /api/banco/provisoes/:cliente  troca os 12 meses de um ano da provisão do cliente
@@ -37,6 +39,7 @@ import type {
   PedidoMetas,
   PedidoProvisaoLote,
   PedidoProvisoes,
+  PedidoRegraOperacao,
   PedidoValorTotal,
   TabelaBanco,
 } from './api/api-tipos'
@@ -132,6 +135,16 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
         return sendJson(res, 200, servico.estadoBanco())
       case 'GET /api/banco/clientes':
         return sendJson(res, 200, servico.clientes())
+      case 'GET /api/banco/operacoes':
+        return sendJson(res, 200, servico.operacoes())
+      case 'PUT /api/banco/operacoes': {
+        const pedido = await json<PedidoRegraOperacao>(req)
+        return sendJson(
+          res,
+          200,
+          await exclusivo('Gravação da classificação', () => servico.salvarRegraOperacao(pedido))
+        )
+      }
       case 'PUT /api/banco/clientes': {
         const pedido = await json<PedidoClientes>(req)
         await exclusivo('Gravação dos clientes', () => servico.salvarClientes(pedido))

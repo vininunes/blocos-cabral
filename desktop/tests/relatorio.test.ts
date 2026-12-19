@@ -158,21 +158,32 @@ describe('importação', () => {
 })
 
 describe('relatório', () => {
-  it('faturamento igual ao "Evolução do Faturamento" do Bling', () => {
+  it('total das notas igual ao "Evolução do Faturamento" do Bling; faturamento só de vendas', () => {
     const bling: Record<number, number> = {
       13: 114_852.5,
       14: 111_528.63,
       15: 123_318.92,
       16: 128_087.46,
     }
+    const k = (r: Relatorio) => kpi(r)
     for (const [d, valor] of Object.entries(bling)) {
-      expect(new Relatorio(base, Periodo.de('Dia', `2026-10-${d}`)).kpis()[0].atual).toBeCloseTo(
-        valor,
-        2
-      )
+      const r = new Relatorio(base, Periodo.de('Dia', `2026-10-${d}`))
+      expect(k(r)['Total das notas (Bling)'].atual).toBeCloseTo(valor, 2)
+      // a nota 031083 (15/10, R$ 20) é "Remessa em garantia": fica fora do faturamento
+      expect(k(r)['Faturamento (vendas)'].atual).toBeCloseTo(d === '15' ? valor - 20 : valor, 2)
     }
-    expect(new Relatorio(base, SEMANA).kpis()[0].atual).toBeCloseTo(477_787.51, 2)
-    expect(new Relatorio(base, MES).kpis()[0].atual).toBeCloseTo(1_198_426.87, 2)
+    expect(k(new Relatorio(base, SEMANA))['Total das notas (Bling)'].atual).toBeCloseTo(
+      477_787.51,
+      2
+    )
+    expect(k(new Relatorio(base, SEMANA))['Faturamento (vendas)'].atual).toBeCloseTo(477_767.51, 2)
+    expect(k(new Relatorio(base, MES))['Total das notas (Bling)'].atual).toBeCloseTo(
+      1_198_426.87,
+      2
+    )
+    expect(k(new Relatorio(base, MES))['Faturamento (vendas)'].atual).toBeCloseTo(1_198_406.87, 2)
+    const fora = new Relatorio(base, SEMANA).foraDoFaturamento()
+    expect(fora.linhas.map((l) => [l[0], l[2], l[4]])).toEqual([['031083', 20, 'Outras saídas']])
   })
 
   it('KPIs da semana', () => {
@@ -192,7 +203,7 @@ describe('relatório', () => {
       [C.PROCESSO]: 47,
       [C.APROVADO]: 11,
       [C.ENTREGUE]: 64,
-      [C.FATURADO]: 65,
+      [C.FATURADO]: 64, // sem a remessa em garantia
       [C.CANCELADO]: 3,
     }
     for (const [st, n] of Object.entries(esperado)) {
@@ -223,7 +234,10 @@ describe('relatório', () => {
     expect(ped(TODOS, MES).linhas.length).toBe(211)
     expect(ped(C.ENTREGUE).linhas.length).toBe(64)
     expect(col(ped(C.ENTREGUE), 'Entregue').every((x) => x === 'Sim')).toBe(true)
-    expect(new Set(col(ped(C.FATURADO), 'Pedido'))).toEqual(new Set(col(ped(C.ENTREGUE), 'Pedido')))
+    // o pedido 37693 foi entregue com uma nota de remessa em garantia, que não é faturamento
+    const entregues = new Set(col(ped(C.ENTREGUE), 'Pedido'))
+    entregues.delete('37693')
+    expect(new Set(col(ped(C.FATURADO), 'Pedido'))).toEqual(entregues)
     expect(ped(C.CANCELADO).linhas.length).toBe(0)
     expect(ped(C.PROCESSO).linhas.length).toBe(0)
     const pedidosDePropostas = new Set(base.propostas.map((p) => p.pedido))
@@ -309,9 +323,9 @@ describe('períodos', () => {
     const r = new Relatorio(base, a, TODOS, b, MESMA_DATA)
     expect(r.coberturaB).toBe('total')
     const k = kpi(r)
-    const f = k['Faturamento (notas)']
+    const f = k['Faturamento (vendas)']
     // semana até sexta 16/10: faturamento da semana inteira (não há notas no fim de semana)
-    expect(f.atual).toBeCloseTo(477_787.51, 2)
+    expect(f.atual).toBeCloseTo(477_767.51, 2)
     // diferença = A - B; variação = A / B - 1
     expect(f.delta).toBeCloseTo(f.atual - f.anterior!, 6)
     expect(f.delta!).toBeLessThan(0)

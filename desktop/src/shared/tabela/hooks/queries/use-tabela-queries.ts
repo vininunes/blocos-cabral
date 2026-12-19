@@ -1,4 +1,4 @@
-import type { TabelaBanco } from '@server/relatorio/api-tipos'
+import type { TabelaBanco } from '@server/api/api-tipos'
 import { useQuery } from '@tanstack/react-query'
 
 import { BANCO_QUERY_KEY } from '@/shared/relatorio/hooks/queries/use-relatorio-queries'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { fmtMoeda, fmtNum } from '@server/relatorio/utils'
+import { fmtMoeda, fmtNum } from '@server/nucleo/utils'
 import { Target } from 'lucide-react'
 import { toast } from 'sonner'
 

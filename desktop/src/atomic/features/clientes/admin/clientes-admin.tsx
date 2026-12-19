@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 
-import type { ClienteIndicadores } from '@server/relatorio/api-tipos'
-import { fmtData, fmtMoeda, fmtNum, fmtPct, norm } from '@server/relatorio/utils'
+import type { ClienteIndicadores } from '@server/api/api-tipos'
+import { fmtData, fmtMoeda, fmtNum, fmtPct, norm } from '@server/nucleo/utils'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { Loading } from '@/atomic/base-components/loading'

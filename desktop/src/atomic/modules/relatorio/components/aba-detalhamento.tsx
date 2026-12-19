@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import type { RespostaRelatorio } from '@server/relatorio/api-tipos'
-import { fmtNum } from '@server/relatorio/utils'
+import type { RespostaRelatorio } from '@server/api/api-tipos'
+import { fmtNum } from '@server/nucleo/utils'
 
 import { PageActionSearch } from '@/atomic/components/page-actions/page-action-search'
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'

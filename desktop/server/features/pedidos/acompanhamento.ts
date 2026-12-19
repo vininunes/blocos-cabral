@@ -8,10 +8,10 @@
  * - % entregue = valor entregue (quantidade x preço do pedido em aberto) / valor do pedido.
  * - Posição no fim do período: pedidos em aberto feitos até `ate` e entregas com nota até `ate`.
  */
-import { chaveCliente, type Base } from './base'
-import * as C from './config'
-import { dia, type Dia } from './datas'
-import type { Tabela } from './metricas'
+import type { Tabela } from '../../motor/relatorio'
+import * as C from '../../nucleo/config'
+import { dia, type Dia } from '../../nucleo/datas'
+import { chaveCliente, type Base } from '../base/base'
 
 export type Situacao = 'Sem entrega' | 'Parcial' | 'Concluído'
 

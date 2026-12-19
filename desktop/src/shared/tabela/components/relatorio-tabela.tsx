@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 
-import type { Celula, Tabela } from '@server/relatorio/api-tipos'
+import type { Celula, Tabela } from '@server/api/api-tipos'
 import {
   flexRender,
   getCoreRowModel,

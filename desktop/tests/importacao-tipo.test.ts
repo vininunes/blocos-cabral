@@ -1,8 +1,8 @@
 /** Identificação do tipo do arquivo pelo conteúdo (importação em lote). Não precisa de dados reais. */
 import { describe, expect, it } from 'vitest'
 
-import { Base } from '../server/relatorio/base'
-import { detectarTipo } from '../server/relatorio/leitores'
+import { Base } from '../server/features/base/base'
+import { detectarTipo } from '../server/features/base/tipo-arquivo'
 
 const texto = (s: string) => new TextEncoder().encode(s)
 

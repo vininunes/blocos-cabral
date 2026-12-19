@@ -3,13 +3,16 @@ import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 
-import { calcularAcompanhamento, tabelasAcompanhamento } from '../server/relatorio/acompanhamento'
-import { Base } from '../server/relatorio/base'
-import { Relatorio } from '../server/relatorio/metricas'
-import { Periodo } from '../server/relatorio/periodo'
-import { excelRelatorio } from '../server/relatorio/planilha'
-import { gerarPpt } from '../server/relatorio/ppt'
-import type { ItemPedido, Nota, Proposta } from '../server/relatorio/tipos'
+import { excelRelatorio } from '../server/exportacao/planilha'
+import { gerarPpt } from '../server/exportacao/ppt'
+import { Base } from '../server/features/base/base'
+import {
+  calcularAcompanhamento,
+  tabelasAcompanhamento,
+} from '../server/features/pedidos/acompanhamento'
+import { Relatorio } from '../server/motor/relatorio'
+import { Periodo } from '../server/nucleo/periodo'
+import type { ItemPedido, Nota, Proposta } from '../server/nucleo/tipos'
 import { baseCom } from './comum'
 
 const CNPJ = '11111111000111'

@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 
 import * as Plot from '@observablehq/plot'
-import { fmtPct } from '@server/relatorio/utils'
+import { fmtPct } from '@server/nucleo/utils'
 
 import { Legenda } from '@/shared/graficos/components/legenda'
 import { PlotBox } from '@/shared/graficos/components/plot-box'

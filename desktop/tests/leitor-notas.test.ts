@@ -1,7 +1,7 @@
 /** Leitura do texto do PDF "Notas Fiscais por Operação": cabeçalho e rodapé de página do Bling. */
 import { describe, expect, it } from 'vitest'
 
-import { limparOperacao, notasDoTexto } from '../server/relatorio/leitores'
+import { limparOperacao, notasDoTexto } from '../server/features/faturamento/leitor-notas'
 
 const VALORES = Array.from({ length: 13 }, () => '1.000,00').join(' ')
 const CABECALHO = '06/11/26, 13:44 Notas Fiscais por Operação - Bling'

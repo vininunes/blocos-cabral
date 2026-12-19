@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import type { LinhaProjecao, MetaDoMes, ResultadoProjecao } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtNum, rotuloMes } from '@server/relatorio/utils'
+import type { LinhaProjecao, MetaDoMes, ResultadoProjecao } from '@server/api/api-tipos'
+import { fmtMoeda, fmtNum, rotuloMes } from '@server/nucleo/utils'
 import { CalendarRange, Target, WandSparkles } from 'lucide-react'
 import { toast } from 'sonner'
 

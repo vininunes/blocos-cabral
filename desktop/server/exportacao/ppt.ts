@@ -8,14 +8,13 @@ import JSZip from 'jszip'
 import PptxGenJS from 'pptxgenjs'
 import path from 'node:path'
 
-import { calcularAcompanhamento } from './acompanhamento'
-import { indicadoresClientes } from './clientes'
-import * as C from './config'
-import { LOGO_PNG_BASE64, LOGO_PROPORCAO } from './logo'
-import { TODOS, type Celula, type KPI, type Relatorio, type Tabela } from './metricas'
-import { CORES_PROJECAO, METAS_PROJECAO, temProjecao } from './planilha'
-import type { LinhaProjecao, ResultadoProjecao } from './projecao'
-import { calcularProvisao } from './provisao'
+import { indicadoresClientes } from '../features/clientes/clientes'
+import { calcularAcompanhamento } from '../features/pedidos/acompanhamento'
+import type { LinhaProjecao, ResultadoProjecao } from '../features/provisao/projecao'
+import { calcularProvisao } from '../features/provisao/provisao'
+import { TODOS, type Celula, type KPI, type Relatorio, type Tabela } from '../motor/relatorio'
+import * as C from '../nucleo/config'
+import { LOGO_PNG_BASE64, LOGO_PROPORCAO } from '../nucleo/logo'
 import {
   chaveNome,
   fmtData,
@@ -26,7 +25,8 @@ import {
   fmtQtd,
   fmtSinal,
   norm,
-} from './utils'
+} from '../nucleo/utils'
+import { CORES_PROJECAO, METAS_PROJECAO, temProjecao } from './planilha'
 
 const SW = 960
 const SH = 540

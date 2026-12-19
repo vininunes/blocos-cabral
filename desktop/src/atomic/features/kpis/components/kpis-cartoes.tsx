@@ -1,4 +1,4 @@
-import type { RespostaRelatorio } from '@server/relatorio/api-tipos'
+import type { RespostaRelatorio } from '@server/api/api-tipos'
 
 import { KpiDestaque } from './kpi-destaque'
 import { KpiLinha } from './kpi-linha'

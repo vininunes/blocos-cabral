@@ -6,7 +6,7 @@ import type {
   PedidoValorTotal,
   Provisao,
   ResultadoProjecao,
-} from '@server/relatorio/api-tipos'
+} from '@server/api/api-tipos'
 
 export async function fetchProvisoes(cliente: string, signal?: AbortSignal) {
   return (

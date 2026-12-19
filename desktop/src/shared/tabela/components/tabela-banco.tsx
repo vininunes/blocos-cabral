@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 
-import type { ConteudoTabela } from '@server/relatorio/api-tipos'
-import { fmtNum, norm } from '@server/relatorio/utils'
+import type { ConteudoTabela } from '@server/api/api-tipos'
+import { fmtNum, norm } from '@server/nucleo/utils'
 import {
   getCoreRowModel,
   getFilteredRowModel,

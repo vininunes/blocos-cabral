@@ -1,5 +1,5 @@
 import { relatorioApiInstance } from '@/services/relatorio-api-instance'
-import type { EstadoBanco, RespostaDesfazer } from '@server/relatorio/api-tipos'
+import type { EstadoBanco, RespostaDesfazer } from '@server/api/api-tipos'
 
 export async function fetchEstadoBanco(signal?: AbortSignal) {
   return (await relatorioApiInstance.get<EstadoBanco>('/banco', { signal })).data

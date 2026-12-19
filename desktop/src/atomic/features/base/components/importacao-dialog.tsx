@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import type { RespostaImportacao, TipoArquivo } from '@server/relatorio/api-tipos'
+import type { RespostaImportacao, TipoArquivo } from '@server/api/api-tipos'
 import {
   CircleAlert,
   CircleCheck,

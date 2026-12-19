@@ -3,7 +3,7 @@ import type {
   PedidoImportacao,
   RespostaImportacao,
   RespostaVerificacao,
-} from '@server/relatorio/api-tipos'
+} from '@server/api/api-tipos'
 
 export async function importarArquivos(pedido: PedidoImportacao) {
   const response = await relatorioApiInstance.post<RespostaImportacao>('/importacao', pedido)

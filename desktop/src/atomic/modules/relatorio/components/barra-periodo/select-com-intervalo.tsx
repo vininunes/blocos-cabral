@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react'
 
-import type { DiaIso } from '@server/relatorio/api-tipos'
+import type { DiaIso } from '@server/api/api-tipos'
 import { Check } from 'lucide-react'
 
 import { Box, BoxElementHandler } from '@/atomic/base-components/box'

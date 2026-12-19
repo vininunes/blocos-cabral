@@ -1,4 +1,4 @@
-import type { ConsultaRelatorio } from '@server/relatorio/api-tipos'
+import type { ConsultaRelatorio } from '@server/api/api-tipos'
 import { useMutation } from '@tanstack/react-query'
 
 import { exportar, type TipoExportacao } from '../../api/http-saida'

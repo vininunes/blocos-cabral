@@ -4,7 +4,7 @@ import type {
   Filtro,
   ModoComparacao,
   TipoPeriodo,
-} from '@server/relatorio/api-tipos'
+} from '@server/api/api-tipos'
 import { atom } from 'jotai'
 
 /** Filtros do relatório (o que o painel guardava no session_state). */

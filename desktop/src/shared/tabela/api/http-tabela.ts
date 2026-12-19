@@ -4,7 +4,7 @@ import type {
   ConteudoTabela,
   PedidoExportarTabela,
   TabelaBanco,
-} from '@server/relatorio/api-tipos'
+} from '@server/api/api-tipos'
 
 export async function fetchTabelaBanco(tabela: TabelaBanco, signal?: AbortSignal) {
   return (await relatorioApiInstance.get<ConteudoTabela>(`/banco/tabela/${tabela}`, { signal }))

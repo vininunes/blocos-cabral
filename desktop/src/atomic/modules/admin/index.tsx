@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import type { TabelaBanco } from '@server/relatorio/api-tipos'
-import { fmtNum } from '@server/relatorio/utils'
+import type { TabelaBanco } from '@server/api/api-tipos'
+import { fmtNum } from '@server/nucleo/utils'
 import {
   Building2,
   ClipboardList,

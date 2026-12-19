@@ -3,12 +3,22 @@
  * Tabelas saem no formato { colunas, linhas }; os nomes de coluna são os títulos mostrados
  * na tela, no Excel e no PPT.
  */
-import type { Base } from './base'
-import * as C from './config'
-import { addDias, ano, dia, diaSemana, difDias, formatar, intervalo, mes, type Dia } from './datas'
-import { ANTERIOR, Periodo, SEM_COMPARACAO, type ModoComparacao } from './periodo'
-import type { ItemPedido, Proposta } from './tipos'
-import { DIAS, MESES } from './utils'
+import type { Base } from '../features/base/base'
+import * as C from '../nucleo/config'
+import {
+  addDias,
+  ano,
+  dia,
+  diaSemana,
+  difDias,
+  formatar,
+  intervalo,
+  mes,
+  type Dia,
+} from '../nucleo/datas'
+import { ANTERIOR, Periodo, SEM_COMPARACAO, type ModoComparacao } from '../nucleo/periodo'
+import type { ItemPedido, Proposta } from '../nucleo/tipos'
+import { DIAS, MESES } from '../nucleo/utils'
 
 export const TODOS = 'Todos'
 export const FILTROS = [TODOS, C.PROCESSO, C.APROVADO, C.ENTREGUE, C.FATURADO, C.CANCELADO] as const

@@ -9,11 +9,11 @@
  *   sem histórico quando a base não cobre os 180 dias.
  * - Potencial = carteira em aberto (propostas em processo com até 90 dias) + pedidos aguardando nota.
  */
-import { chaveCliente, type Base } from './base'
-import * as C from './config'
-import { addDias, agora, dia, difDias, type Dia } from './datas'
-import { provisaoDoMes } from './provisao'
-import type { Cliente } from './tipos'
+import * as C from '../../nucleo/config'
+import { addDias, agora, dia, difDias, type Dia } from '../../nucleo/datas'
+import type { Cliente } from '../../nucleo/tipos'
+import { chaveCliente, type Base } from '../base/base'
+import { provisaoDoMes } from '../provisao/provisao'
 
 export const LIMITE_A = 0.8
 export const LIMITE_B = 0.95

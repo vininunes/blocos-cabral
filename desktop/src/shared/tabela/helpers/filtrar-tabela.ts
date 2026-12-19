@@ -1,5 +1,5 @@
-import type { Celula, Tabela } from '@server/relatorio/api-tipos'
-import { norm } from '@server/relatorio/utils'
+import type { Celula, Tabela } from '@server/api/api-tipos'
+import { norm } from '@server/nucleo/utils'
 
 /** A célula contém o termo (já normalizado)? Texto e números inteiros (pedido, nota, proposta). */
 export const celulaContem = (v: Celula, termo: string) =>

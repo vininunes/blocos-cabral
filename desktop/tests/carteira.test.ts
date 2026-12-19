@@ -5,11 +5,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { guardarEmEntrada } from '../server/relatorio/base'
-import { addDias } from '../server/relatorio/datas'
-import { Relatorio } from '../server/relatorio/metricas'
-import { Periodo } from '../server/relatorio/periodo'
-import { criarServico } from '../server/relatorio/servico'
+import { criarServico } from '../server/api/servico'
+import { guardarEmEntrada } from '../server/features/base/base'
+import { Relatorio } from '../server/motor/relatorio'
+import { addDias } from '../server/nucleo/datas'
+import { Periodo } from '../server/nucleo/periodo'
 import { arquivos, baseCom } from './comum'
 
 describe('carteira em processo', () => {

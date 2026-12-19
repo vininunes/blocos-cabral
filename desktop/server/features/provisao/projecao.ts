@@ -9,11 +9,11 @@
  * - Vendas projetadas = soma de cada mês; vendas concretizadas = soma dos valores totais.
  * - Metas: as do mês ou, sem lançamento, as do último mês lançado antes dele.
  */
-import { chaveCliente, type Base } from './base'
-import { addMeses } from './datas'
+import { addMeses } from '../../nucleo/datas'
+import type { MetaVendas, Provisao } from '../../nucleo/tipos'
+import { rotuloMes } from '../../nucleo/utils'
+import { chaveCliente, type Base } from '../base/base'
 import { provisaoDoMes } from './provisao'
-import type { MetaVendas, Provisao } from './tipos'
-import { rotuloMes } from './utils'
 
 export type MetaDoMes = {
   mes: string

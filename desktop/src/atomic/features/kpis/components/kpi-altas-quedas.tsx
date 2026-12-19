@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import type { Dimensao, RespostaRelatorio } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtMoedaCurta, fmtPct } from '@server/relatorio/utils'
+import type { Dimensao, RespostaRelatorio } from '@server/api/api-tipos'
+import { fmtMoeda, fmtMoedaCurta, fmtPct } from '@server/nucleo/utils'
 
 import {
   GraficoAltasQuedas,

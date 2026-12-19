@@ -1,4 +1,4 @@
-import type { ModoComparacao } from '@server/relatorio/api-tipos'
+import type { ModoComparacao } from '@server/api/api-tipos'
 
 /**
  * Modos de comparação na ordem do select ("Não comparar" primeiro). O valor é o do servidor;

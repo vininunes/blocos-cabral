@@ -1,5 +1,5 @@
 import { relatorioApiInstance } from '@/services/relatorio-api-instance'
-import type { ConsultaRelatorio, EstadoBase, RespostaRelatorio } from '@server/relatorio/api-tipos'
+import type { ConsultaRelatorio, EstadoBase, RespostaRelatorio } from '@server/api/api-tipos'
 
 export async function fetchRelatorio(consulta: ConsultaRelatorio, signal?: AbortSignal) {
   const response = await relatorioApiInstance.post<RespostaRelatorio>('/relatorio', consulta, {

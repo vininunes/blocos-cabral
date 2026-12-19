@@ -1,5 +1,5 @@
-import type { RespostaRelatorio } from '@server/relatorio/api-tipos'
-import { fmtData } from '@server/relatorio/utils'
+import type { RespostaRelatorio } from '@server/api/api-tipos'
+import { fmtData } from '@server/nucleo/utils'
 import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 

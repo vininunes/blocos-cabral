@@ -88,7 +88,7 @@ A base fica em `dados/base.json`. Os testes conferem os números de duas formas:
 
 Empates em rankings são desempatados pelo nome.
 
-PowerPoint (`server/relatorio/ppt.ts`, pptxgenjs): o arquivo gerado passa por `ajustarPacote`
+PowerPoint (`server/exportacao/ppt.ts`, pptxgenjs): o arquivo gerado passa por `ajustarPacote`
 — a planilha embutida de cada gráfico é refeita com o exceljs (o Keynote descarta o gráfico
 com a do pptxgenjs), relações viram relativas e a série B do acumulado fica tracejada. Logo e
 rodapé ficam no slide mestre. Para conferir os slides: exporte pelo Keynote ou salve como PDF

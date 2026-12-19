@@ -4,10 +4,14 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { Base, guardarEmEntrada } from '../server/relatorio/base'
-import { diasUteis, diasUteisDoMes, feriados } from '../server/relatorio/dias-uteis'
-import { Periodo } from '../server/relatorio/periodo'
-import { calcularProvisao, provisaoDoMes, provisaoNoDia } from '../server/relatorio/provisao'
+import { Base, guardarEmEntrada } from '../server/features/base/base'
+import {
+  calcularProvisao,
+  provisaoDoMes,
+  provisaoNoDia,
+} from '../server/features/provisao/provisao'
+import { diasUteis, diasUteisDoMes, feriados } from '../server/nucleo/dias-uteis'
+import { Periodo } from '../server/nucleo/periodo'
 import { ARQS, arquivos, baseCom } from './comum'
 
 const SEMANA = Periodo.de('Semana', '2026-10-16')

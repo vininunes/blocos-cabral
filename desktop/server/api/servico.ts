@@ -4,7 +4,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { calcularAcompanhamento, tabelasAcompanhamento } from './acompanhamento'
+import { COLUNAS_BASE, excelRelatorio, exportarBase, exportarTabela } from '../exportacao/planilha'
+import { gerarPpt, nomeArquivo } from '../exportacao/ppt'
+import { Base, guardarEmEntrada } from '../features/base/base'
+import { detectarTipo } from '../features/base/tipo-arquivo'
+import { indicadoresClientes } from '../features/clientes/clientes'
+import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
+import { calcularProjecao } from '../features/provisao/projecao'
+import { calcularProvisao } from '../features/provisao/provisao'
+import { DIMENSOES, Relatorio, TODOS, type Dimensao, type Tabela } from '../motor/relatorio'
+import * as C from '../nucleo/config'
+import { agora, dia, type Dia } from '../nucleo/datas'
+import { comparacao, Periodo, SEM_COMPARACAO, TODO_PERIODO } from '../nucleo/periodo'
+import type { TipoArquivo } from '../nucleo/tipos'
+import { fmtMoeda } from '../nucleo/utils'
 import type {
   ArquivoGerado,
   ConsultaRelatorio,
@@ -25,19 +38,6 @@ import type {
   RespostaVerificacao,
   TabelaBanco,
 } from './api-tipos'
-import { Base, guardarEmEntrada } from './base'
-import { indicadoresClientes } from './clientes'
-import * as C from './config'
-import { agora, dia, type Dia } from './datas'
-import { detectarTipo } from './leitores'
-import { DIMENSOES, Relatorio, TODOS, type Dimensao, type Tabela } from './metricas'
-import { comparacao, Periodo, SEM_COMPARACAO, TODO_PERIODO } from './periodo'
-import { COLUNAS_BASE, excelRelatorio, exportarBase, exportarTabela } from './planilha'
-import { gerarPpt, nomeArquivo } from './ppt'
-import { calcularProjecao } from './projecao'
-import { calcularProvisao } from './provisao'
-import type { TipoArquivo } from './tipos'
-import { fmtMoeda } from './utils'
 
 export type Pastas = { entrada: string; dados: string; saida: string }
 

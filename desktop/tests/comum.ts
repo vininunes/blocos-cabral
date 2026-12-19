@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { Base } from '../server/relatorio/base'
+import { Base } from '../server/features/base/base'
 
 export const ENTRADA = path.resolve(__dirname, '../../entrada')
 export const ARQS = [

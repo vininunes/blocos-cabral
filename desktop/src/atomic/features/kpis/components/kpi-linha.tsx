@@ -1,4 +1,4 @@
-import type { KpiJson, RespostaRelatorio } from '@server/relatorio/api-tipos'
+import type { KpiJson, RespostaRelatorio } from '@server/api/api-tipos'
 
 import { fmtDelta, fmtKpi } from '../helpers/formato-kpi'
 import { KpiDelta } from './kpi-delta'

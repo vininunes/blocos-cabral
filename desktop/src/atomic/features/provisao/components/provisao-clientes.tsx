@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 
-import type { ClienteIndicadores } from '@server/relatorio/api-tipos'
-import { fmtData, fmtMoeda, fmtNum, norm } from '@server/relatorio/utils'
+import type { ClienteIndicadores } from '@server/api/api-tipos'
+import { fmtData, fmtMoeda, fmtNum, norm } from '@server/nucleo/utils'
 import { Target, Users } from 'lucide-react'
 
 import { Button } from '@/atomic/base-components/button'

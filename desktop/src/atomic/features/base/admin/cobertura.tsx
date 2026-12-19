@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
 
 import * as Plot from '@observablehq/plot'
-import type { EstadoBanco } from '@server/relatorio/api-tipos'
-import { fmtData, fmtNum } from '@server/relatorio/utils'
+import type { EstadoBanco } from '@server/api/api-tipos'
+import { fmtData, fmtNum } from '@server/nucleo/utils'
 import { Database } from 'lucide-react'
 
 import { PlotBox } from '@/shared/graficos/components/plot-box'

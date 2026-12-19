@@ -4,10 +4,10 @@
  */
 import ExcelJS from 'exceljs'
 
-import type { Base } from './base'
-import * as C from './config'
-import type { Celula, FormatoKpi, Tabela } from './metricas'
-import type { ResultadoProjecao } from './projecao'
+import type { Base } from '../features/base/base'
+import type { ResultadoProjecao } from '../features/provisao/projecao'
+import type { Celula, FormatoKpi, Tabela } from '../motor/relatorio'
+import * as C from '../nucleo/config'
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/
 const DATA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 
-import type { RespostaRelatorio, Tabela } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtNum, fmtPct } from '@server/relatorio/utils'
+import type { RespostaRelatorio, Tabela } from '@server/api/api-tipos'
+import { fmtMoeda, fmtNum, fmtPct } from '@server/nucleo/utils'
 
 import {
   GraficoAcumulado,

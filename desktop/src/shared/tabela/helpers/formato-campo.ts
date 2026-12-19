@@ -1,4 +1,4 @@
-import { fmtData, fmtMoeda, fmtNum, fmtQtd } from '@server/relatorio/utils'
+import { fmtData, fmtMoeda, fmtNum, fmtQtd } from '@server/nucleo/utils'
 
 const MOEDA = new Set([
   'valor',

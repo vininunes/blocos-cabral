@@ -1,5 +1,5 @@
-import type { Tabela } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtMoedaCurta } from '@server/relatorio/utils'
+import type { Tabela } from '@server/api/api-tipos'
+import { fmtMoeda, fmtMoedaCurta } from '@server/nucleo/utils'
 
 import { GraficoBarras } from '@/shared/graficos/components/grafico-barras'
 import { GraficoMoldura } from '@/shared/graficos/components/grafico-moldura'

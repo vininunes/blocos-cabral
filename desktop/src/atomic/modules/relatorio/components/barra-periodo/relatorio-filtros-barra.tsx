@@ -1,4 +1,4 @@
-import type { DiaIso, Filtro, ModoComparacao, TipoPeriodo } from '@server/relatorio/api-tipos'
+import type { DiaIso, Filtro, ModoComparacao, TipoPeriodo } from '@server/api/api-tipos'
 import { useAtom } from 'jotai'
 import { GitCompareArrows } from 'lucide-react'
 

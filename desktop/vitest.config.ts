@@ -1,4 +1,4 @@
-// Testes do motor do relatório (server/relatorio), em Node.
+// Testes do motor do relatório (server/), em Node.
 //
 // A maior parte usa os exports reais do Bling (../entrada) e o gabarito congelado
 // (tests/golden). Esses arquivos têm dados de clientes e não vão para o repositório: sem eles,

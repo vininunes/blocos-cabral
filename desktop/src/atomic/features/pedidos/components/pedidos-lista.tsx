@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 
-import type { RespostaRelatorio } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtNum, norm } from '@server/relatorio/utils'
+import type { RespostaRelatorio } from '@server/api/api-tipos'
+import { fmtMoeda, fmtNum, norm } from '@server/nucleo/utils'
 
 import { ToggleGroup, ToggleGroupItem } from '@/atomic/base-components/toggle-group'
 

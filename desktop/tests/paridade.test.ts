@@ -10,20 +10,20 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import type { Base } from '../server/relatorio/base'
+import type { Base } from '../server/features/base/base'
 import {
   DIMENSOES,
   Relatorio,
   type Dimensao,
   type Filtro,
   type Tabela,
-} from '../server/relatorio/metricas'
+} from '../server/motor/relatorio'
 import {
   comparacao,
   Periodo,
   type ModoComparacao,
   type TipoPeriodo,
-} from '../server/relatorio/periodo'
+} from '../server/nucleo/periodo'
 import { baseCom, diferencas } from './comum'
 
 type TabelaPy = { colunas: string[]; linhas: unknown[][] }

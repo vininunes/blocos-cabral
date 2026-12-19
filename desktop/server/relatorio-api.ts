@@ -39,8 +39,8 @@ import type {
   PedidoProvisoes,
   PedidoValorTotal,
   TabelaBanco,
-} from './relatorio/api-tipos'
-import { criarServico } from './relatorio/servico'
+} from './api/api-tipos'
+import { criarServico } from './api/servico'
 
 export const RELATORIO_ACCESS_COOKIE = 'rbc_access'
 

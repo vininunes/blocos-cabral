@@ -3,11 +3,11 @@ import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import type { Base } from '../server/relatorio/base'
-import { FILTROS, Relatorio } from '../server/relatorio/metricas'
-import { comparacao, MESMA_DATA, Periodo, SEM_COMPARACAO } from '../server/relatorio/periodo'
-import { excelRelatorio, exportarBase } from '../server/relatorio/planilha'
-import { gerarPpt, nomeArquivo } from '../server/relatorio/ppt'
+import { excelRelatorio, exportarBase } from '../server/exportacao/planilha'
+import { gerarPpt, nomeArquivo } from '../server/exportacao/ppt'
+import type { Base } from '../server/features/base/base'
+import { FILTROS, Relatorio } from '../server/motor/relatorio'
+import { comparacao, MESMA_DATA, Periodo, SEM_COMPARACAO } from '../server/nucleo/periodo'
 import { baseCom } from './comum'
 
 const SEMANA = Periodo.de('Semana', '2026-10-16')

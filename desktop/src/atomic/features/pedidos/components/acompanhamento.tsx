@@ -6,8 +6,8 @@ import type {
   PedidoAcompanhado,
   RespostaRelatorio,
   Situacao,
-} from '@server/relatorio/api-tipos'
-import { fmtData, fmtMoeda, fmtNum, fmtPct, fmtQtd, norm } from '@server/relatorio/utils'
+} from '@server/api/api-tipos'
+import { fmtData, fmtMoeda, fmtNum, fmtPct, fmtQtd, norm } from '@server/nucleo/utils'
 import { ChevronDown, ChevronRight, Truck } from 'lucide-react'
 
 import { ToggleGroup, ToggleGroupItem } from '@/atomic/base-components/toggle-group'

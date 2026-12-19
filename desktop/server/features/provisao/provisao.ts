@@ -3,12 +3,12 @@
  * igualmente pelos dias úteis do mês; o período leva os dias úteis que caem nele. O realizado é
  * o faturamento (notas) do cliente.
  */
-import { chaveCliente, type Base } from './base'
-import { ano, dia, intervalo, mes, type Dia } from './datas'
-import { diasUteisDoMes, diaUtil } from './dias-uteis'
-import type { Tabela } from './metricas'
-import type { Periodo } from './periodo'
-import type { Provisao } from './tipos'
+import type { Tabela } from '../../motor/relatorio'
+import { ano, dia, intervalo, mes, type Dia } from '../../nucleo/datas'
+import { diasUteisDoMes, diaUtil } from '../../nucleo/dias-uteis'
+import type { Periodo } from '../../nucleo/periodo'
+import type { Provisao } from '../../nucleo/tipos'
+import { chaveCliente, type Base } from '../base/base'
 
 export type ResultadoProvisao = {
   /** Totais dos clientes com provisão no período. */

@@ -1,4 +1,4 @@
-import type { RespostaRelatorio } from '@server/relatorio/api-tipos'
+import type { RespostaRelatorio } from '@server/api/api-tipos'
 
 import { FaturadoEntregue } from '@/atomic/features/faturamento/components/faturado-entregue'
 import { KpiAcumulado } from '@/atomic/features/kpis/components/kpi-acumulado'

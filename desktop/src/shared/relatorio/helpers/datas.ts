@@ -1,4 +1,4 @@
-import type { DiaIso } from '@server/relatorio/api-tipos'
+import type { DiaIso } from '@server/api/api-tipos'
 
 /** 'AAAA-MM-DD' <-> Date local (o DatePicker do design system trabalha com Date). */
 export function diaParaDate(d: DiaIso | null | undefined): Date | undefined {

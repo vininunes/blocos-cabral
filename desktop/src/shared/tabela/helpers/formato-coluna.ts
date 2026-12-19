@@ -2,8 +2,8 @@
  * Formato de cada coluna pelo nome:
  * valores em R$, quantidades, percentuais, datas e Diferença/Variação com sinal.
  */
-import type { Celula } from '@server/relatorio/api-tipos'
-import { fmtData, fmtMoeda, fmtPct, fmtQtd, fmtSinal } from '@server/relatorio/utils'
+import type { Celula } from '@server/api/api-tipos'
+import { fmtData, fmtMoeda, fmtPct, fmtQtd, fmtSinal } from '@server/nucleo/utils'
 
 const MOEDA = new Set([
   'Valor',

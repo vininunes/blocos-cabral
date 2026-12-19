@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 
-import type { RespostaRelatorio, Tabela } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtMoedaCurta } from '@server/relatorio/utils'
+import type { RespostaRelatorio, Tabela } from '@server/api/api-tipos'
+import { fmtMoeda, fmtMoedaCurta } from '@server/nucleo/utils'
 import { BarChart3, Table2 } from 'lucide-react'
 
 import { PageActionSearch } from '@/atomic/components/page-actions/page-action-search'

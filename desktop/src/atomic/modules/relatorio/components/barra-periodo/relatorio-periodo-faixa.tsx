@@ -1,4 +1,4 @@
-import type { Navegacao, RespostaRelatorio } from '@server/relatorio/api-tipos'
+import type { Navegacao, RespostaRelatorio } from '@server/api/api-tipos'
 import { useSetAtom } from 'jotai'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

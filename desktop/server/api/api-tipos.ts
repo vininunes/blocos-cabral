@@ -1,14 +1,14 @@
 /**
  * Contrato da API local (server/relatorio-api.ts) — só tipos, importados também pela
- * interface (`@server/relatorio/api-tipos`).
+ * interface (`@server/api/api-tipos`).
  */
-import type { Dimensao, Filtro, FormatoKpi, Tabela } from './metricas'
-import type { ModoComparacao, TipoPeriodo } from './periodo'
-import type { ResumoImportacao, TipoArquivo } from './tipos'
+import type { Dimensao, Filtro, FormatoKpi, Tabela } from '../motor/relatorio'
+import type { ModoComparacao, TipoPeriodo } from '../nucleo/periodo'
+import type { ResumoImportacao, TipoArquivo } from '../nucleo/tipos'
 
-export type { Celula, Dimensao, Filtro, FormatoKpi, Tabela } from './metricas'
-export type { ModoComparacao, TipoPeriodo } from './periodo'
-export type { ResumoImportacao, TipoArquivo } from './tipos'
+export type { Celula, Dimensao, Filtro, FormatoKpi, Tabela } from '../motor/relatorio'
+export type { ModoComparacao, TipoPeriodo } from '../nucleo/periodo'
+export type { ResumoImportacao, TipoArquivo } from '../nucleo/tipos'
 
 /** Dia 'AAAA-MM-DD'. */
 export type DiaIso = string
@@ -97,9 +97,9 @@ export type RespostaRelatorio = {
   pedidos: { tabela: Tabela; explicacao: string }
   detalhamento: { titulo: string; tabela: Tabela; nota?: string }[]
   /** Pedidos em aberto (contratos) e quanto já foi entregue, na posição do fim do período A. */
-  acompanhamento: import('./acompanhamento').ResultadoAcompanhamento
+  acompanhamento: import('../features/pedidos/acompanhamento').ResultadoAcompanhamento
   /** Provisão x realizado (faturamento) dos clientes no período A. */
-  provisao: import('./provisao').ResultadoProvisao
+  provisao: import('../features/provisao/provisao').ResultadoProvisao
 }
 
 /** POST /api/importacao */
@@ -120,12 +120,7 @@ export type ArquivoGerado = { nome: string; caminho: string }
 
 // ---------------------------------------------------------------- banco de dados
 
-export type TabelaBanco =
-  | 'propostas'
-  | 'itensPropostas'
-  | 'pedidos'
-  | 'notas'
-  | 'arquivos'
+export type TabelaBanco = 'propostas' | 'itensPropostas' | 'pedidos' | 'notas' | 'arquivos'
 
 /** GET /api/banco: cobertura de cada fonte, dia a dia (dias com registros e quantos). */
 export type EstadoBanco = {
@@ -156,11 +151,16 @@ export type ConteudoTabela = {
   linhas: Record<string, string | number | null>[]
 }
 
-export type { ClienteIndicadores, ClasseAbc, ResumoAbc, Tendencia } from './clientes'
+export type {
+  ClienteIndicadores,
+  ClasseAbc,
+  ResumoAbc,
+  Tendencia,
+} from '../features/clientes/clientes'
 /** GET /api/banco/clientes */
 export type RespostaClientes = {
-  clientes: import('./clientes').ClienteIndicadores[]
-  resumo: import('./clientes').ResumoAbc
+  clientes: import('../features/clientes/clientes').ClienteIndicadores[]
+  resumo: import('../features/clientes/clientes').ResumoAbc
 }
 /** PUT /api/banco/clientes */
 export type EdicaoClienteApi = Partial<{
@@ -179,8 +179,8 @@ export type RespostaDesfazer = {
 }
 
 /** Provisão do cliente (total R$ por mês). GET/PUT /api/banco/provisoes/:cliente */
-export type { Provisao } from './tipos'
-export type { ResultadoProvisao } from './provisao'
+export type { Provisao } from '../nucleo/tipos'
+export type { ResultadoProvisao } from '../features/provisao/provisao'
 /** Mês 'AAAA-MM' e o total previsto; valor null = sem provisão no mês. */
 export type LancamentoProvisao = { mes: string; valor: number | null }
 /** PUT: troca os 12 meses do `ano` do cliente pelos enviados. */
@@ -189,7 +189,7 @@ export type PedidoProvisoes = { ano: number; meses: LancamentoProvisao[] }
 export type PedidoProvisaoLote = { clientes: string[]; meses: LancamentoProvisao[] }
 
 /** Quadro de projeção de vendas. GET /api/projecao */
-export type { LinhaProjecao, MetaDoMes, ResultadoProjecao } from './projecao'
+export type { LinhaProjecao, MetaDoMes, ResultadoProjecao } from '../features/provisao/projecao'
 /** PUT /api/projecao/metas: as três metas do mês (todas null = apaga o mês). */
 export type PedidoMetas = {
   mes: string
@@ -207,4 +207,4 @@ export type {
   PedidoAcompanhado,
   ResultadoAcompanhamento,
   Situacao,
-} from './acompanhamento'
+} from '../features/pedidos/acompanhamento'

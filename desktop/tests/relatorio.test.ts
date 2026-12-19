@@ -7,9 +7,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { Base, guardarEmEntrada } from '../server/relatorio/base'
-import * as C from '../server/relatorio/config'
-import { FILTROS, Relatorio, TODOS, type Filtro, type Tabela } from '../server/relatorio/metricas'
+import { Base, guardarEmEntrada } from '../server/features/base/base'
+import { FILTROS, Relatorio, TODOS, type Filtro, type Tabela } from '../server/motor/relatorio'
+import * as C from '../server/nucleo/config'
 import {
   ANO_ANTERIOR,
   ANTERIOR,
@@ -19,8 +19,8 @@ import {
   PERSONALIZADO,
   SEM_COMPARACAO,
   type TipoPeriodo,
-} from '../server/relatorio/periodo'
-import { fmtMoeda, fmtQtd } from '../server/relatorio/utils'
+} from '../server/nucleo/periodo'
+import { fmtMoeda, fmtQtd } from '../server/nucleo/utils'
 import { ARQS, arquivos, ENTRADA } from './comum'
 
 const SEMANA = Periodo.de('Semana', '2026-10-16')

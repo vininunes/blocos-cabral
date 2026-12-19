@@ -1,6 +1,6 @@
 /** Textos dos cartões (port de fmt_kpi / fmt_curto / fmt_delta do painel). */
-import type { FormatoKpi, KpiJson, RespostaRelatorio } from '@server/relatorio/api-tipos'
-import { fmtMoeda, fmtMoedaCurta, fmtNum, fmtPct, fmtSinal } from '@server/relatorio/utils'
+import type { FormatoKpi, KpiJson, RespostaRelatorio } from '@server/api/api-tipos'
+import { fmtMoeda, fmtMoedaCurta, fmtNum, fmtPct, fmtSinal } from '@server/nucleo/utils'
 
 export function fmtKpi(v: number | null, f: FormatoKpi) {
   if (v === null) return '-'

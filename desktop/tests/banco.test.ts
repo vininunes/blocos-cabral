@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { Base, chaveCliente, guardarEmEntrada } from '../server/relatorio/base'
-import { indicadoresClientes } from '../server/relatorio/clientes'
+import { Base, chaveCliente, guardarEmEntrada } from '../server/features/base/base'
+import { indicadoresClientes } from '../server/features/clientes/clientes'
 import { ARQS, arquivos, baseCom } from './comum'
 
 const csv = (linhas: string[][]) =>

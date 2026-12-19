@@ -15,16 +15,8 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import * as C from './config'
-import { addDias, agora, dia, difDias, difDiasAbs, type Data, type Dia } from './datas'
-import {
-  detectarTipo,
-  lerContatos,
-  lerNotasPdf,
-  limparOperacao,
-  lerOrcamentos,
-  lerVendas,
-} from './leitores'
+import * as C from '../../nucleo/config'
+import { addDias, agora, dia, difDias, difDiasAbs, type Data, type Dia } from '../../nucleo/datas'
 import type {
   ArquivoImportado,
   Cliente,
@@ -39,8 +31,13 @@ import type {
   ResumoImportacao,
   TipoArquivo,
   ValorTotalPedido,
-} from './tipos'
-import { chaveNome, fmtData, norm } from './utils'
+} from '../../nucleo/tipos'
+import { chaveNome, fmtData, norm } from '../../nucleo/utils'
+import { lerContatos } from '../clientes/leitor-contatos'
+import { lerNotasPdf, limparOperacao } from '../faturamento/leitor-notas'
+import { lerVendas } from '../pedidos/leitor-vendas'
+import { lerOrcamentos } from '../propostas/leitor-orcamentos'
+import { detectarTipo } from './tipo-arquivo'
 
 /**
  * 2: provisão mensal (total do mês); a provisão antiga (R$/dia útil a partir de uma data) é descartada.
@@ -643,10 +640,7 @@ export class Base {
 
     const nova = new Base()
     for (const { a, conteudo } of conteudos) {
-      await nova.importar(
-        [{ nome: a.arquivo, conteudo: conteudo!, tipo: a.tipo }],
-        true
-      )
+      await nova.importar([{ nome: a.arquivo, conteudo: conteudo!, tipo: a.tipo }], true)
       const reg = nova.t.arquivos.find((x) => x.hash === a.hash)
       if (reg) reg.importado_em = a.importado_em
     }

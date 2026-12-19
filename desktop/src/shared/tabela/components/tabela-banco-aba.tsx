@@ -1,4 +1,4 @@
-import type { TabelaBanco } from '@server/relatorio/api-tipos'
+import type { TabelaBanco } from '@server/api/api-tipos'
 
 import { Loading } from '@/atomic/base-components/loading'
 

@@ -70,7 +70,17 @@ yarn typecheck && yarn lint && yarn test
 
 ### Motor do relatório e testes
 
-`server/relatorio/` é o motor do relatório (leitores, base, períodos, métricas).
+O motor fica em `server/`, com as mesmas features da interface:
+
+| Pasta | O que tem |
+|---|---|
+| `server/nucleo/` | config, datas, dias úteis, período, tipos, utils e leitura comum de CSV/PDF |
+| `server/features/<feature>/` | leitor do arquivo do Bling e cálculos da feature (ex.: `pedidos/leitor-vendas.ts`, `pedidos/relatorio-pedidos.ts`, `pedidos/acompanhamento.ts`) |
+| `server/features/base/` | `base.json`, importação, ligações e tipo do arquivo pelo conteúdo |
+| `server/motor/relatorio.ts` | `Relatorio`: recorte do período, comparação A x B e conjuntos por status; delega os cálculos às features |
+| `server/exportacao/` | PowerPoint e Excel |
+| `server/api/` | serviço e contrato da API (`api-tipos.ts`, importado pela interface como `@server/api/api-tipos`) |
+
 A base fica em `dados/base.json`. Os testes conferem os números de duas formas:
 
 - `tests/relatorio.test.ts`: valores conferidos com o Bling (exports reais de outubro/2026 em `../entrada`).

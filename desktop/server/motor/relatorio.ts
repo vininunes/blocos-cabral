@@ -4,26 +4,22 @@
  * na tela, no Excel e no PPT.
  */
 import type { Base } from '../features/base/base'
+import * as clientesFeature from '../features/clientes/relatorio-clientes'
+import * as kpisFeature from '../features/kpis/relatorio-kpis'
+import * as pedidosFeature from '../features/pedidos/relatorio-pedidos'
+import * as produtosFeature from '../features/produtos/relatorio-produtos'
+import * as propostasFeature from '../features/propostas/relatorio-propostas'
+import * as vendedoresFeature from '../features/vendedores/relatorio-vendedores'
 import * as C from '../nucleo/config'
-import {
-  addDias,
-  ano,
-  dia,
-  diaSemana,
-  difDias,
-  formatar,
-  intervalo,
-  mes,
-  type Dia,
-} from '../nucleo/datas'
+import { dia, difDias, type Dia } from '../nucleo/datas'
 import { ANTERIOR, Periodo, SEM_COMPARACAO, type ModoComparacao } from '../nucleo/periodo'
 import type { ItemPedido, Proposta } from '../nucleo/tipos'
-import { DIAS, MESES } from '../nucleo/utils'
+import { cidadeDe, desc, diferenca, entre, soma, somaPor } from './auxiliares'
 
 export const TODOS = 'Todos'
 export const FILTROS = [TODOS, C.PROCESSO, C.APROVADO, C.ENTREGUE, C.FATURADO, C.CANCELADO] as const
 export type Filtro = (typeof FILTROS)[number]
-const APROVADOS: string[] = [C.APROVADO, C.ENTREGUE, C.FATURADO]
+export const APROVADOS: string[] = [C.APROVADO, C.ENTREGUE, C.FATURADO]
 
 /** organização dos cartões (relatório completo): destaques + blocos na ordem do fluxo da venda */
 export const GRUPOS_TODOS: [string, string[]][] = [
@@ -95,53 +91,11 @@ export class KPI {
   }
 }
 
-// ---------------------------------------------------------------- auxiliares
-
-const entre = (d: Dia | null, ini: Dia, fim: Dia) => d !== null && d >= ini && d <= fim
-
-const soma = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
-
-/** A - B e A / B - 1 (null quando B <= 0). */
-export function diferenca(atual: number, anterior: number): [number, number | null] {
-  return [atual - anterior, anterior > 0 ? atual / anterior - 1 : null]
+export type Props = Proposta & {
+  data: Dia | null
+  dt_aprovacao: Dia | null
+  dt_cancelamento: Dia | null
 }
-
-function cidadeDe(r: { cidade: string; uf: string }) {
-  const c = r.uf === '' ? r.cidade : `${r.cidade}/${r.uf}`
-  return c === '' ? '(não informada)' : c
-}
-
-/** groupby(...).agg: chaves em ordem (como o pandas), um acumulador por chave. */
-function agrupar<T, A>(
-  linhas: T[],
-  chave: (x: T) => string,
-  novo: () => A,
-  somar: (a: A, x: T) => void
-) {
-  const m = new Map<string, A>()
-  for (const x of linhas) {
-    const k = chave(x)
-    let a = m.get(k)
-    if (!a) m.set(k, (a = novo()))
-    somar(a, x)
-  }
-  return new Map([...m.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-}
-
-function somaPor<T>(linhas: T[], chave: (x: T) => string, valor: (x: T) => number) {
-  const g = agrupar(
-    linhas,
-    chave,
-    () => ({ v: 0 }),
-    (a, x) => (a.v += valor(x))
-  )
-  return new Map([...g].map(([k, a]) => [k, a.v]))
-}
-
-/** Ordem decrescente estável por uma coluna numérica. */
-const desc = <T>(linhas: T[], v: (x: T) => number) => [...linhas].sort((a, b) => v(b) - v(a))
-
-type Props = Proposta & { data: Dia | null; dt_aprovacao: Dia | null; dt_cancelamento: Dia | null }
 
 export class Relatorio {
   readonly ant: Periodo
@@ -149,8 +103,8 @@ export class Relatorio {
   private _kpis: KPI[] | null = null
   /** Último dia com qualquer dado (cache: a carteira consulta para cada proposta). */
   private _ultimoDia: Dia | null = null
-  private readonly peds: ItemPedido[]
-  private readonly props: Props[]
+  readonly peds: ItemPedido[]
+  readonly props: Props[]
 
   /**
    * periodo = A (analisado); comparar = B (padrão: período anterior). Com 'Sem comparação'
@@ -177,13 +131,13 @@ export class Relatorio {
   // ------------------------------------------------------------ conjuntos por status
 
   /** Primeira nota de cada pedido (drop_duplicates('pedido')). */
-  private notaPorPedido() {
+  notaPorPedido() {
     const m = new Map<string, (typeof this.base.notas)[number]>()
     for (const n of this.base.notas) if (n.pedido !== '' && !m.has(n.pedido)) m.set(n.pedido, n)
     return m
   }
 
-  private decidida(r: Props, d: Dia) {
+  decidida(r: Props, d: Dia) {
     return (
       (APROVADOS.includes(r.status) && r.dt_aprovacao !== null && r.dt_aprovacao <= d) ||
       (r.status === C.CANCELADO && r.dt_cancelamento !== null && r.dt_cancelamento <= d)
@@ -262,114 +216,17 @@ export class Relatorio {
 
   /** Pedidos feitos no período (data do pedido) que ainda não têm nota fiscal. */
   aguardandoNota(per: Periodo = this.p): Tabela {
-    const colunas = ['Pedido', 'Cliente', 'Vendedor', 'Valor', 'Data do pedido']
-    const ligados = new Set(this.base.notas.map((n) => n.pedido).filter(Boolean))
-    const p = desc(
-      this.peds.filter((x) => !ligados.has(x.pedido) && entre(dia(x.data), per.inicio, per.fim)),
-      (x) => x.total_pedido
-    )
-    return {
-      colunas,
-      linhas: p.map((x) => [x.pedido, x.cliente, x.vendedor, x.total_pedido, dia(x.data)]),
-    }
+    return pedidosFeature.aguardandoNota(this, per)
   }
 
   /** Todos os pedidos da base, indicando se já foram entregues (têm nota) e a proposta de origem. */
   todosPedidos(): Tabela {
-    const colunas = [
-      'Pedido',
-      'Entregue',
-      'Data do pedido',
-      'Data entrega',
-      'Nota',
-      'Cliente',
-      'Valor',
-      'Vendedor',
-      'Cidade',
-      'Proposta',
-    ]
-    const nota = this.notaPorPedido()
-    const proposta = new Map<string, string>()
-    for (const r of this.base.propostas)
-      if (r.pedido !== '' && !proposta.has(r.pedido)) proposta.set(r.pedido, r.proposta)
-    const linhas = this.peds.map((p): Celula[] => {
-      const n = nota.get(p.pedido)
-      return [
-        p.pedido,
-        n ? 'Sim' : 'Não',
-        dia(p.data),
-        n ? dia(n.data) : null,
-        n?.nf ?? '',
-        p.cliente,
-        p.total_pedido,
-        p.vendedor,
-        cidadeDe(p),
-        proposta.get(p.pedido) ?? '',
-      ]
-    })
-    // sort_values(['Data do pedido', 'Pedido'], ascending=False)
-    linhas.sort((a, b) => {
-      for (const j of [2, 0]) {
-        const x = a[j] as string | null,
-          y = b[j] as string | null
-        if (x === y) continue
-        if (x === null) return 1
-        if (y === null) return -1
-        return x < y ? 1 : -1
-      }
-      return 0
-    })
-    return { colunas, linhas }
+    return pedidosFeature.todosPedidos(this)
   }
 
   /** Pedidos da aba Pedidos conforme período e status, com a explicação do que é mostrado. */
   pedidosFiltrados(): { tabela: Tabela; explicacao: string } {
-    const todos = this.todosPedidos()
-    const so = (ids: Set<string>) => ({
-      ...todos,
-      linhas: todos.linhas.filter((l) => ids.has(l[0] as string)),
-    })
-    const f = this.filtro
-    if (f === TODOS) {
-      return {
-        tabela: {
-          ...todos,
-          linhas: todos.linhas.filter((l) => entre(l[2] as Dia | null, this.p.inicio, this.p.fim)),
-        },
-        explicacao: 'Pedidos feitos no período (pela data do pedido).',
-      }
-    }
-    if (f === C.ENTREGUE || f === C.FATURADO) {
-      const refs = new Set(
-        this.conjunto(f)
-          .map((r) => r.ref)
-          .filter(Boolean)
-      )
-      return {
-        tabela: so(refs),
-        explicacao:
-          f === C.ENTREGUE
-            ? 'Pedidos entregues no período (pela data da nota fiscal).'
-            : 'Pedidos das notas emitidas no período.',
-      }
-    }
-    if (f === C.APROVADO) {
-      const chaves = new Set(this.conjunto(C.APROVADO).map((r) => r.chave))
-      const peds = new Set(
-        this.base.propostas
-          .filter((r) => chaves.has(r.proposta))
-          .map((r) => r.pedido)
-          .filter(Boolean)
-      )
-      return {
-        tabela: so(peds),
-        explicacao: 'Pedidos gerados pelas propostas aprovadas no período.',
-      }
-    }
-    return {
-      tabela: { ...todos, linhas: [] },
-      explicacao: `Propostas com status '${f}' ainda não geraram pedido.`,
-    }
+    return pedidosFeature.pedidosFiltrados(this)
   }
 
   /**
@@ -377,82 +234,7 @@ export class Relatorio {
    * 90 dias, somadas por cliente (CNPJ ou nome). Maiores valores primeiro.
    */
   carteiraPorCliente(): Tabela {
-    const ref = this.refIdade(this.p.fim)
-    type Acc = {
-      cliente: string
-      cnpj: string
-      cidade: string
-      vendedores: Set<string>
-      q: number
-      v: number
-      maisAntiga: Dia | null
-    }
-    const g = new Map<string, Acc>()
-    for (const r of this.conjunto(C.PROCESSO)) {
-      const k = r.cnpj || `nome:${r.cliente.trim().toLowerCase()}`
-      let a = g.get(k)
-      if (!a) {
-        a = {
-          cliente: r.cliente,
-          cnpj: r.cnpj,
-          cidade: r.cidade,
-          vendedores: new Set(),
-          q: 0,
-          v: 0,
-          maisAntiga: null,
-        }
-        g.set(k, a)
-      }
-      if (r.vendedor) a.vendedores.add(r.vendedor)
-      a.q++
-      a.v += r.valor
-      if (r.criacao && (!a.maisAntiga || r.criacao < a.maisAntiga)) a.maisAntiga = r.criacao
-    }
-    return {
-      colunas: [
-        'Cliente',
-        'CNPJ/CPF',
-        'Cidade',
-        'Vendedores',
-        'Propostas',
-        'Valor em aberto',
-        'Proposta mais antiga',
-        'Idade máxima (dias)',
-      ],
-      linhas: desc([...g.values()], (a) => a.v).map((a) => [
-        a.cliente,
-        a.cnpj,
-        a.cidade,
-        [...a.vendedores].sort().join(', '),
-        a.q,
-        a.v,
-        a.maisAntiga,
-        a.maisAntiga ? difDias(ref, a.maisAntiga) : null,
-      ]),
-    }
-  }
-
-  /** Propostas da aba Feedback conforme período e status. */
-  propostasFiltradas(): Proposta[] {
-    const pr = this.base.propostas
-    const { inicio: ini, fim } = this.p
-    if (this.filtro === TODOS) {
-      return pr.filter((r) =>
-        [r.data, r.dt_aprovacao, r.dt_cancelamento, r.dt_entrega, r.dt_faturamento].some((d) =>
-          entre(dia(d), ini, fim)
-        )
-      )
-    }
-    if (this.filtro === C.ENTREGUE || this.filtro === C.FATURADO) {
-      const refs = new Set(
-        this.conjunto(this.filtro)
-          .map((r) => r.ref)
-          .filter(Boolean)
-      )
-      return pr.filter((r) => refs.has(r.pedido))
-    }
-    const chaves = new Set(this.conjunto(this.filtro).map((r) => r.chave))
-    return pr.filter((r) => chaves.has(r.proposta))
+    return propostasFeature.carteiraPorCliente(this)
   }
 
   /** Itens (produto, un, qtd, valor) dos registros do conjunto. */
@@ -509,7 +291,7 @@ export class Relatorio {
   }
 
   /** Sem comparação: tira as colunas do período B (anterior, diferença, variação). */
-  private semB(t: Tabela): Tabela {
+  semB(t: Tabela): Tabela {
     if (this.compara) return t
     const manter = t.colunas.map(
       (c) => !(c.includes('anterior') || c === 'Diferença' || c === 'Variação')
@@ -530,18 +312,18 @@ export class Relatorio {
    * `d` ou até o último dia com dados, o que vier antes (num período que termina no futuro, a
    * proposta de hoje não "envelhece" até o fim dele).
    */
-  private naCarteira(r: Props, d: Dia) {
+  naCarteira(r: Props, d: Dia) {
     if (r.data === null || r.data > d || this.decidida(r, d)) return false
     return difDias(this.refIdade(d), r.data) <= C.IDADE_MAX_CARTEIRA
   }
 
   /** Dia até o qual a idade da proposta conta: `d` ou o último dia com dados, o que vier antes. */
-  private refIdade(d: Dia): Dia {
+  refIdade(d: Dia): Dia {
     this._ultimoDia ??= this.base.extensao()[1] ?? ''
     return this._ultimoDia && this._ultimoDia < d ? this._ultimoDia : d
   }
 
-  private carteira(d: Dia) {
+  carteira(d: Dia) {
     return soma(this.props.filter((r) => this.naCarteira(r, d)).map((r) => r.valor))
   }
 
@@ -551,42 +333,10 @@ export class Relatorio {
    * Colunas: Dia, Rótulo, <A>, <B>.
    */
   acumulado(status?: string): Tabela {
-    const st = status ?? this.focoOuFaturado()
-    const ultimo = this.base.cobertura()[1]
-    const serie = (per: Periodo): (number | null)[] => {
-      const dias = intervalo(per.inicio, per.fim)
-      let v: number[]
-      if (st === C.PROCESSO) v = dias.map((d) => this.carteira(d))
-      else {
-        const porDia = somaPor(
-          this.conjunto(st, per),
-          (r) => r.data,
-          (r) => r.valor
-        )
-        let acc = 0
-        v = dias.map((d) => (acc += porDia.get(d) ?? 0))
-      }
-      return dias.map((d, i) => (ultimo !== null && d > ultimo ? null : v[i]))
-    }
-    const a = serie(this.p)
-    let b = serie(this.ant)
-    if (this.coberturaB === 'nenhuma') b = b.map(() => null) // sem dados de B: linha vazia em vez de zerada
-    const n = Math.max(a.length, b.length)
-    const semana = this.p.tipo === 'Semana' && this.ant.tipo === 'Semana'
-    const linhas: Celula[][] = Array.from({ length: n }, (_, i) => [
-      i + 1,
-      semana ? DIAS[i % 7].slice(0, 3) : String(i + 1),
-      a[i] ?? null,
-      b[i] ?? null,
-    ])
-    if (this.compara) return { colunas: ['Dia', 'Rótulo', this.nomeA, this.nomeB], linhas }
-    return {
-      colunas: ['Dia', 'Rótulo', this.nomeA],
-      linhas: linhas.filter((l) => l[2] !== null).map((l) => l.slice(0, 3)),
-    }
+    return kpisFeature.acumulado(this, status)
   }
 
-  private por(col: 'cliente' | 'vendedor' | 'produto' | 'cidade', per: Periodo) {
+  por(col: 'cliente' | 'vendedor' | 'produto', per: Periodo) {
     const st = this.focoOuFaturado()
     const c = this.conjunto(st, per)
     if (col === 'produto')
@@ -603,7 +353,7 @@ export class Relatorio {
   }
 
   /** Acrescenta Valor anterior, Diferença e Variação a um ranking (linhas escolhidas pelo período A). */
-  private comAnterior(t: Tabela, col: 'cliente' | 'produto' | 'cidade'): Tabela {
+  comAnterior(t: Tabela, col: 'cliente' | 'produto'): Tabela {
     if (!this.compara) return t
     const b = this.por(col, this.ant)
     const jValor = t.colunas.indexOf('Valor')
@@ -618,410 +368,45 @@ export class Relatorio {
 
   /** Maiores altas e maiores quedas de valor entre A e B (inclui quem só aparece em um dos dois). */
   variacoes(dim: Dimensao = 'Clientes', n = 5): Tabela {
-    const [col, nome] = DIMENSOES[dim]
-    const a = this.por(col, this.p),
-      b = this.por(col, this.ant)
-    const chaves = [...new Set([...a.keys(), ...b.keys()])].sort((x, y) =>
-      x < y ? -1 : x > y ? 1 : 0
-    )
-    const t = chaves.map((k) => {
-      const va = a.get(k) ?? 0,
-        vb = b.get(k) ?? 0
-      const [d, v] = diferenca(va, vb)
-      return { k, va, vb, d, v }
-    })
-    const altas = desc(
-      t.filter((x) => x.d > 0.005),
-      (x) => x.d
-    ).slice(0, n)
-    const quedas = desc(
-      t.filter((x) => x.d < -0.005),
-      (x) => -x.d
-    ).slice(0, n)
-    return {
-      colunas: ['Movimento', nome, 'Valor', 'Valor anterior', 'Diferença', 'Variação'],
-      linhas: [
-        ...altas.map((x) => ['Alta', x.k, x.va, x.vb, x.d, x.v]),
-        ...quedas.map((x) => ['Queda', x.k, x.va, x.vb, x.d, x.v]),
-      ],
-    }
+    return kpisFeature.variacoes(this, dim, n)
   }
 
   private kpisTodos(): KPI[] {
-    const calc = (per: Periodo): (number | null)[] => {
-      const fat = this.conjunto(C.FATURADO, per),
-        ent = this.conjunto(C.ENTREGUE, per)
-      const apr = this.conjunto(C.APROVADO, per),
-        can = this.conjunto(C.CANCELADO, per)
-      const car = this.conjunto(C.PROCESSO, per)
-      const emit = this.props.filter((r) => entre(r.data, per.inicio, per.fim))
-      const decid = apr.length + can.length
-      const vFat = soma(fat.map((x) => x.valor))
-      return [
-        vFat,
-        fat.length,
-        fat.length ? vFat / fat.length : 0,
-        new Set(fat.map((x) => x.cliente)).size,
-        soma(ent.map((x) => x.valor)),
-        ent.length,
-        soma(apr.map((x) => x.valor)),
-        emit.length,
-        decid ? apr.length / decid : null,
-        can.length,
-        soma(car.map((x) => x.valor)),
-        soma(this.aguardandoNota(per).linhas.map((l) => l[3] as number)),
-      ]
-    }
-    const a = calc(this.p),
-      b = calc(this.ant)
-    const nomes = [
-      'Faturamento (notas)',
-      'Notas emitidas',
-      'Ticket médio por nota',
-      'Clientes faturados',
-      'Entregue (pedidos)',
-      'Pedidos entregues',
-      'Vendas aprovadas',
-      'Propostas emitidas',
-      'Taxa de aprovação',
-      'Propostas canceladas',
-      'Carteira em processo',
-      'Aguardando nota',
-    ]
-    const fmts: FormatoKpi[] = [
-      'moeda',
-      'int',
-      'moeda',
-      'int',
-      'moeda',
-      'int',
-      'moeda',
-      'int',
-      'pct',
-      'int',
-      'moeda',
-      'moeda',
-    ]
-    return nomes.map((n, i) => new KPI(n, a[i] ?? 0, b[i], fmts[i], i === 9 || i === 11))
+    return kpisFeature.kpisTodos(this)
   }
 
   private kpisFoco(st: string): KPI[] {
-    const media = (xs: number[]) => (xs.length ? soma(xs) / xs.length : 0)
-    const calc = (per: Periodo): number[] => {
-      const c = this.conjunto(st, per)
-      const q = c.length,
-        v = soma(c.map((x) => x.valor))
-      const base = [q, v, q ? v / q : 0, new Set(c.map((x) => x.cliente)).size]
-      const cidades = new Set(c.map((x) => x.cidade)).size
-      const dias = c.filter((x) => x.criacao !== null).map((x) => difDias(x.data, x.criacao!))
-      let extra: number[]
-      if (st === C.FATURADO) extra = [cidades, c.filter((x) => x.info === 'sem pedido').length]
-      else if (st === C.ENTREGUE)
-        extra = [cidades, soma(this.aguardandoNota(per).linhas.map((l) => l[3] as number))]
-      else if (st === C.APROVADO)
-        extra = [
-          c.filter((x) => x.info.startsWith(C.ENTREGUE) || x.info.startsWith(C.FATURADO)).length,
-          media(dias),
-        ]
-      else if (st === C.CANCELADO) extra = [media(dias)]
-      else {
-        const idade = c.filter((x) => x.criacao !== null).map((x) => difDias(per.fim, x.criacao!))
-        extra = [idade.filter((d) => d > 30).length, media(idade)]
-      }
-      return [...base, ...extra].map((x) => (Number.isNaN(x) ? 0 : x))
-    }
-    const a = calc(this.p),
-      b = calc(this.ant)
-    const nomes = {
-      [C.FATURADO]: [
-        'Notas emitidas',
-        'Faturamento',
-        'Ticket médio',
-        'Clientes',
-        'Cidades',
-        'Notas sem pedido',
-      ],
-      [C.ENTREGUE]: [
-        'Pedidos entregues',
-        'Valor entregue',
-        'Ticket médio',
-        'Clientes',
-        'Cidades',
-        'Aguardando nota',
-      ],
-      [C.APROVADO]: [
-        'Propostas aprovadas',
-        'Valor aprovado',
-        'Ticket médio',
-        'Clientes',
-        'Já entregues/faturadas',
-        'Dias médios até aprovar',
-      ],
-      [C.CANCELADO]: [
-        'Propostas canceladas',
-        'Valor perdido',
-        'Ticket médio',
-        'Clientes',
-        'Dias médios até cancelar',
-      ],
-      [C.PROCESSO]: [
-        'Propostas em aberto',
-        'Valor em aberto',
-        'Ticket médio',
-        'Clientes',
-        'Paradas há mais de 30 dias',
-        'Idade média (dias)',
-      ],
-    }[st]!
-    const fmts: FormatoKpi[] = ['int', 'moeda', 'moeda', 'int', 'int', 'dias']
-    if (st === C.ENTREGUE) fmts[5] = 'moeda'
-    if (st === C.CANCELADO) fmts.splice(4, 1)
-    const inverso = st === C.CANCELADO
-    return nomes.map(
-      (n, i) =>
-        new KPI(
-          n,
-          a[i],
-          b[i],
-          fmts[i],
-          inverso ||
-            (st === C.PROCESSO && i >= 4) ||
-            (st === C.ENTREGUE && i === 5) ||
-            (st === C.FATURADO && i === 5)
-        )
-    )
+    return kpisFeature.kpisFoco(this, st)
   }
 
   // ------------------------------------------------------------ evolução
 
-  private baldes(per: Periodo) {
-    const fim = per.fim
-    const ini = per.tipo === 'Dia' ? addDias(fim, -6) : per.inicio
-    const g = new Periodo('Personalizado', ini, fim).granularidade()
-    const mapa = intervalo(ini, fim).map((d) => {
-      if (g === 'dia')
-        return {
-          dia: d,
-          balde: d,
-          rotulo: `${DIAS[diaSemana(d)].slice(0, 3)} ${formatar(d, '%d/%m')}`,
-        }
-      if (g === 'semana') {
-        const seg = addDias(d, -diaSemana(d))
-        return { dia: d, balde: seg, rotulo: `Sem ${formatar(seg, '%d/%m')}` }
-      }
-      const m1 = `${d.slice(0, 7)}-01`
-      return {
-        dia: d,
-        balde: m1,
-        rotulo: `${MESES[mes(d) - 1].slice(0, 3)}/${String(ano(d)).slice(2)}`,
-      }
-    })
-    return { g, mapa, ini, fim }
-  }
-
   /** Todos: Faturado x Entregue por balde. Foco: valor e qtd do status (Processo: carteira por idade). */
   evolucao(): Tabela {
-    if (this.filtro === C.PROCESSO) {
-      const faixas = ['0 a 7 dias', '8 a 15 dias', '16 a 30 dias', '31 a 60 dias', '61 a 90 dias'] // a carteira só tem propostas com até 90 dias (C.IDADE_MAX_CARTEIRA)
-      const limites = [7, 15, 30, 60, C.IDADE_MAX_CARTEIRA]
-      const t = faixas.map(() => ({ v: 0, q: 0 }))
-      const ref = this.refIdade(this.p.fim) // mesma idade da carteira
-      for (const c of this.conjunto(C.PROCESSO)) {
-        if (c.criacao === null) continue
-        const idade = difDias(ref, c.criacao)
-        const j = limites.findIndex((l) => idade <= l)
-        if (j >= 0 && idade > -1) {
-          t[j].v += c.valor
-          t[j].q++
-        }
-      }
-      return {
-        colunas: ['Idade', 'Valor', 'Qtd'],
-        linhas: faixas.map((f, j) => [f, t[j].v, t[j].q]),
-      }
-    }
-    const { g, mapa, ini, fim } = this.baldes(this.p)
-    const per = new Periodo('Personalizado', ini, fim)
-    const baldeDoDia = new Map(mapa.map((x) => [x.dia, x.balde]))
-    const baldes = [...new Map(mapa.map((x) => [x.balde, x.rotulo])).entries()].sort(([a], [b]) =>
-      a < b ? -1 : 1
-    )
-    const series = this.filtro === TODOS ? [C.FATURADO, C.ENTREGUE] : [this.filtro]
-    const colunas = [
-      g.charAt(0).toUpperCase() + g.slice(1),
-      ...series,
-      ...(this.filtro !== TODOS ? ['Qtd'] : []),
-    ]
-    const valores = series.map((st) => {
-      const c = this.conjunto(st, per).filter((r) => baldeDoDia.has(r.data))
-      return {
-        v: somaPor(
-          c,
-          (r) => baldeDoDia.get(r.data)!,
-          (r) => r.valor
-        ),
-        q: somaPor(
-          c,
-          (r) => baldeDoDia.get(r.data)!,
-          () => 1
-        ),
-      }
-    })
-    return {
-      colunas,
-      linhas: baldes.map(([b, rot]) => [
-        rot,
-        ...valores.map((s) => s.v.get(b) ?? 0),
-        ...(this.filtro !== TODOS ? [valores[0].q.get(b) ?? 0] : []),
-      ]),
-    }
+    return kpisFeature.evolucao(this)
   }
 
   // ------------------------------------------------------------ rankings
 
-  private focoOuFaturado() {
+  focoOuFaturado() {
     return this.filtro === TODOS ? C.FATURADO : this.filtro
   }
 
   vendedores(): Tabela {
-    if (this.filtro !== TODOS) {
-      const a = agrupar(
-        this.conjunto(this.filtro),
-        (x) => x.vendedor,
-        () => ({ q: 0, v: 0 }),
-        (s, x) => {
-          s.q++
-          s.v += x.valor
-        }
-      )
-      const b = somaPor(
-        this.conjunto(this.filtro, this.ant),
-        (x) => x.vendedor,
-        (x) => x.valor
-      )
-      const linhas = desc([...a.entries()], ([, s]) => s.v).map(([k, s]) => {
-        const ant = b.get(k) ?? 0
-        return [k, s.q, s.v, ant, ...diferenca(s.v, ant)]
-      })
-      return this.semB({
-        colunas: ['Vendedor', 'Qtd', 'Valor', 'Valor anterior', 'Diferença', 'Variação'],
-        linhas,
-      })
-    }
-    const conta = <T>(xs: T[], k: (x: T) => string) => somaPor(xs, k, () => 1)
-    const fat = this.conjunto(C.FATURADO)
-    const emit = this.props.filter((r) => entre(r.data, this.p.inicio, this.p.fim))
-    const series = [
-      somaPor(
-        fat,
-        (x) => x.vendedor,
-        (x) => x.valor
-      ),
-      conta(fat, (x) => x.vendedor),
-      somaPor(
-        this.conjunto(C.ENTREGUE),
-        (x) => x.vendedor,
-        (x) => x.valor
-      ),
-      somaPor(
-        this.conjunto(C.APROVADO),
-        (x) => x.vendedor,
-        (x) => x.valor
-      ),
-      conta(emit, (x) => x.vendedor),
-      conta(this.conjunto(C.CANCELADO), (x) => x.vendedor),
-      somaPor(
-        this.conjunto(C.FATURADO, this.ant),
-        (x) => x.vendedor,
-        (x) => x.valor
-      ),
-    ]
-    const chaves = [...new Set(series.flatMap((s) => [...s.keys()]))].sort((x, y) =>
-      x < y ? -1 : x > y ? 1 : 0
-    )
-    const linhas = desc(
-      chaves
-        .map((k) => series.map((s) => s.get(k) ?? 0))
-        .map((v, i) => ({ k: chaves[i], v }))
-        .filter(({ v }) => v.slice(0, 6).some((x) => x !== 0)),
-      ({ v }) => v[0]
-    ).map(({ k, v }) => [k, ...v, ...diferenca(v[0], v[6])])
-    return this.semB({
-      colunas: [
-        'Vendedor',
-        'Faturado',
-        'Notas',
-        'Entregue',
-        'Aprovado',
-        'Propostas',
-        'Canceladas',
-        'Faturado anterior',
-        'Diferença',
-        'Variação',
-      ],
-      linhas,
-    })
+    return vendedoresFeature.vendedores(this)
   }
 
   clientes(n = 10): Tabela {
-    const g = agrupar(
-      this.conjunto(this.focoOuFaturado()),
-      (x) => x.cliente,
-      () => ({ c: null as string | null, q: 0, v: 0 }),
-      (s, x) => {
-        s.c ??= x.cidade
-        s.q++
-        s.v += x.valor
-      }
-    )
-    const linhas = desc([...g.entries()], ([, s]) => s.v)
-      .slice(0, n)
-      .map(([k, s]) => [k, s.c, s.q, s.v])
-    return this.comAnterior({ colunas: ['Cliente', 'Cidade', 'Qtd', 'Valor'], linhas }, 'cliente')
+    return clientesFeature.clientes(this, n)
   }
 
   produtos(n = 10): Tabela {
-    const st = this.focoOuFaturado()
-    const g = agrupar(
-      this.itens(st, this.conjunto(st)),
-      (x) => x.produto,
-      () => ({ un: null as string | null, q: 0, v: 0 }),
-      (s, x) => {
-        s.un ??= x.un
-        s.q += x.qtd
-        s.v += x.valor
-      }
-    )
-    const linhas = desc([...g.entries()], ([, s]) => s.v)
-      .slice(0, n)
-      .map(([k, s]) => [k, s.un, s.q, s.v])
-    return this.comAnterior(
-      { colunas: ['Produto', 'Un', 'Quantidade', 'Valor'], linhas },
-      'produto'
-    )
+    return produtosFeature.produtos(this, n)
   }
 
   /** Propostas emitidas no período e a situação atual delas. */
   funil(): Tabela {
-    const e = this.props.filter((r) => entre(r.data, this.p.inicio, this.p.fim))
-    const aprov = e.filter((r) => APROVADOS.includes(r.status))
-    const etapas: [string, Props[]][] = [
-      ['Propostas emitidas', e],
-      ['Em processo', e.filter((r) => r.status === C.PROCESSO)],
-      ['Aprovadas', aprov],
-      ['Com pedido, aguardando nota', aprov.filter((r) => r.pedido !== '' && r.nf === '')],
-      ['Entregues (com nota)', e.filter((r) => r.status === C.FATURADO)],
-      ['Canceladas', e.filter((r) => r.status === C.CANCELADO)],
-    ]
-    return {
-      colunas: ['Etapa', 'Qtd', 'Valor', '% das emitidas'],
-      linhas: etapas.map(([n, d]) => [
-        n,
-        d.length,
-        soma(d.map((r) => r.valor)),
-        e.length ? d.length / e.length : 0,
-      ]),
-    }
+    return propostasFeature.funil(this)
   }
 
   lista(status?: string, n?: number): Tabela {

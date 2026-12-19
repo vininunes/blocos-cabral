@@ -217,7 +217,7 @@ describe('relatório', () => {
     expect(base.propostas.filter((p) => p.nf === '').every((p) => p.dt_entrega === null)).toBe(true)
   })
 
-  it('abas Pedidos e Feedback obedecem período e status', () => {
+  it('aba Pedidos obedece período e status', () => {
     const ped = (f: Filtro, per = SEMANA) => new Relatorio(base, per, f).pedidosFiltrados().tabela
     expect(ped(TODOS).linhas.length).toBe(90) // feitos na semana
     expect(ped(TODOS, MES).linhas.length).toBe(211)
@@ -230,8 +230,6 @@ describe('relatório', () => {
     expect(col(ped(C.APROVADO), 'Pedido').every((p) => pedidosDePropostas.has(p as string))).toBe(
       true
     )
-    expect(new Relatorio(base, SEMANA, C.CANCELADO).propostasFiltradas().length).toBe(3)
-    expect(new Relatorio(base, SEMANA, C.PROCESSO).propostasFiltradas().length).toBe(47)
     // abas de ranking usam o conjunto do status no período
     for (const f of FILTROS.slice(1)) {
       const r = new Relatorio(base, SEMANA, f)

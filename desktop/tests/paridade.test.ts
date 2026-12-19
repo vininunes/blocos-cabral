@@ -126,6 +126,7 @@ function conferirCenario(b: Base, c: Cenario) {
   const r = new Relatorio(b, a, c.filtro, bb, c.modo)
   const g = semRemovidos(c.rel) as Cenario['rel']
   delete g.cidades
+  delete g.propostasFiltradas // lista da aba Feedback, removida
   delete g.motivos
   delete (g.variacoes as Record<string, unknown>).Cidades
   g.kpis = (g.kpis as { nome: string }[]).filter((k) => !KPIS_REMOVIDOS.includes(k.nome))
@@ -150,7 +151,6 @@ function conferirCenario(b: Base, c: Cenario) {
     aguardandoNota: ordenada(r.aguardandoNota()),
     pedidosFiltrados: pf.tabela,
     pedidosExplicacao: pf.explicacao,
-    propostasFiltradas: r.propostasFiltradas().map((x) => x.proposta),
     variacoes: Object.fromEntries(
       Object.keys(DIMENSOES).map((d) => [d, r.variacoes(d as Dimensao, 10)])
     ),

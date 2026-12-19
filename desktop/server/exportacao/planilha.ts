@@ -267,6 +267,23 @@ export const COLUNAS_BASE: Record<string, Record<string, string>> = {
     valor: 'Valor',
     arquivo: 'Arquivo (identificador)',
   },
+  ProdutosCfop: {
+    de: 'De (mês)',
+    ate: 'Até (mês)',
+    produto: 'Produto',
+    codigo: 'Código',
+    cfop: 'CFOP',
+    ncm: 'NCM',
+    qtd: 'Quantidade',
+    valor: 'Valor total',
+    frete: 'Frete',
+    icms: 'ICMS',
+    ipi: 'IPI',
+    pis: 'PIS',
+    cofins: 'COFINS',
+    st: 'ST',
+    arquivo: 'Arquivo (identificador)',
+  },
 }
 
 const LARGURAS: Record<string, number> = {
@@ -367,6 +384,7 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
     Notas: base.notas,
     ItensPropostas: base.itensPropostas,
     Financeiro: base.t.financeiro,
+    ProdutosCfop: base.t.produtosCfop,
     Arquivos: base.t.arquivos,
   }
   for (const [aba, cols] of Object.entries(COLUNAS_BASE)) {

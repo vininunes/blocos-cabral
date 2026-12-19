@@ -114,6 +114,8 @@ export const SECAO_DA_ABA: Record<string, string> = {
   Vendedores: 'vendedores',
   Clientes: 'clientes',
   Produtos: 'produtos',
+  'Produtos por CFOP': 'produtos',
+  'Conferência CFOP': 'produtos',
   Funil: 'funil',
   Aprovadas: 'aprovadas',
   Canceladas: 'cancelamentos',

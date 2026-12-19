@@ -86,7 +86,13 @@ export type ArquivoImportado = {
   detalhe?: string
 }
 
-export type TipoArquivo = 'vendas' | 'orcamentos' | 'notas' | 'contatos' | 'financeiro'
+export type TipoArquivo =
+  | 'vendas'
+  | 'orcamentos'
+  | 'notas'
+  | 'contatos'
+  | 'financeiro'
+  | 'produtosCfop'
 
 /** Proposta lida do CSV de orçamentos (antes de entrar na base). */
 export type PropostaLida = Pick<
@@ -230,3 +236,26 @@ export type TipoContatoFinanceiro =
 
 /** Tipo de um contato definido pela equipe (sobre a sugestão do app). */
 export type ContatoFinanceiro = { nome: string; tipo: TipoContatoFinanceiro; atualizado_em: string }
+
+/**
+ * Notas por produto e CFOP de um período (relatório .xls do Bling, sem datas: o período, em
+ * meses, é informado na importação). Reimportar o mesmo período substitui.
+ */
+export type ProdutoCfop = {
+  /** Primeiro e último mês ('AAAA-MM') do relatório. */
+  de: string
+  ate: string
+  produto: string
+  codigo: string
+  cfop: string
+  ncm: string
+  qtd: number
+  valor: number
+  frete: number
+  icms: number
+  ipi: number
+  pis: number
+  cofins: number
+  st: number
+  arquivo: string
+}

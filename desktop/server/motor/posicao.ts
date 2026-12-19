@@ -10,6 +10,7 @@ import {
   calcularAcompanhamento,
   type ResultadoAcompanhamento,
 } from '../features/pedidos/acompanhamento'
+import { mesesProdutosCfop } from '../features/produtos/relatorio-produtos-cfop'
 import * as C from '../nucleo/config'
 import { dia, difDias, type Dia } from '../nucleo/datas'
 import { Periodo } from '../nucleo/periodo'
@@ -36,6 +37,8 @@ export type ResultadoPosicao = {
   fontes: FontePosicao[]
   /** Meses com relatório financeiro (recebimentos, pagamentos e por conta). */
   financeiroMeses: ReturnType<typeof coberturaFinanceiro>
+  /** Meses com o relatório de notas por produto × CFOP (opcional). */
+  produtosCfopMeses: string[]
   aEntregar: ResultadoAcompanhamento | null
   carteira: Tabela | null
   /** Carteira até o teto (C.TETO_CARTEIRA) e os orçamentos grandes à parte. */
@@ -127,6 +130,7 @@ export function calcularPosicao(base: Base, hoje: Dia): ResultadoPosicao {
     referencia,
     fontes,
     financeiroMeses: cobFin,
+    produtosCfopMeses: mesesProdutosCfop(base),
     aEntregar: referencia ? calcularAcompanhamento(base, referencia) : null,
     carteira,
     carteiraTotal,

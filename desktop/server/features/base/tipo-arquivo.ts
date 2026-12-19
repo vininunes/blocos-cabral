@@ -5,6 +5,7 @@ import type { TipoArquivo } from '../../nucleo/tipos'
 import { norm } from '../../nucleo/utils'
 import { COLUNAS_CONTATOS } from '../clientes/leitor-contatos'
 import { ehRelatorioFinanceiro } from '../financeiro/leitor-financeiro'
+import { ehPlanilhaExcel, ehRelatorioProdutosCfop } from '../produtos/leitor-produtos-cfop'
 
 export function tipoArquivo(nome: string): TipoArquivo | '' {
   const n = norm(nome.split(/[\\/]/).pop())
@@ -22,6 +23,7 @@ export function tipoArquivo(nome: string): TipoArquivo | '' {
  * nome ou CNPJ/CPF). Se o conteúdo não decidir, vale o nome (tipoArquivo).
  */
 export async function detectarTipo(nome: string, conteudo: Uint8Array): Promise<TipoArquivo | ''> {
+  if (ehPlanilhaExcel(conteudo)) return ehRelatorioProdutosCfop(conteudo) ? 'produtosCfop' : ''
   if (ehPdf(conteudo)) {
     const texto = await textoPdf(conteudo).catch(() => '')
     return ehRelatorioFinanceiro(texto) ? 'financeiro' : 'notas'

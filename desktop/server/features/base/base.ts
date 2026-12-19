@@ -28,6 +28,7 @@ import type {
   LancamentoFinanceiro,
   MetaVendas,
   Nota,
+  ProdutoCfop,
   Proposta,
   PropostaLida,
   Provisao,
@@ -46,6 +47,7 @@ import {
   type FinanceiroLido,
 } from '../financeiro/leitor-financeiro'
 import { lerVendas } from '../pedidos/leitor-vendas'
+import { lerProdutosCfop, type ProdutoCfopLido } from '../produtos/leitor-produtos-cfop'
 import { lerOrcamentos } from '../propostas/leitor-orcamentos'
 import { detectarTipo } from './tipo-arquivo'
 
@@ -73,6 +75,8 @@ export type Tabelas = {
   financeiro: LancamentoFinanceiro[]
   /** Tipo dos contatos financeiros definido pela equipe (sobre a sugestão do app). */
   contatosFinanceiros: ContatoFinanceiro[]
+  /** Notas por produto e CFOP, um retrato por mês (relatório .xls do Bling). */
+  produtosCfop: ProdutoCfop[]
 }
 
 const MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -84,6 +88,8 @@ export type ArquivoEntrada = {
   nome: string
   conteudo: Uint8Array
   tipo?: TipoArquivo | ''
+  /** Notas por produto/CFOP: período do relatório em meses (o arquivo não traz datas). */
+  periodo?: PeriodoMeses | null
 }
 
 /** Campos da equipe na tabela Clientes (a importação nunca sobrescreve). */
@@ -107,10 +113,18 @@ const vazia = (): Tabelas => ({
   regrasOperacao: [],
   financeiro: [],
   contatosFinanceiros: [],
+  produtosCfop: [],
 })
 
 /** Tipos de arquivo que a base ainda importa (os de preços saíram na versão 3). */
-const TIPOS: readonly string[] = ['vendas', 'orcamentos', 'notas', 'contatos', 'financeiro']
+const TIPOS: readonly string[] = [
+  'vendas',
+  'orcamentos',
+  'notas',
+  'contatos',
+  'financeiro',
+  'produtosCfop',
+]
 
 /** Ordena (estável) por várias chaves; null vai para o fim, como no pandas. */
 export function ordenar<T>(linhas: T[], ...chaves: ((x: T) => string | number | null)[]): T[] {
@@ -137,6 +151,19 @@ const pedidosDe = (v: string) =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
+
+export type PeriodoMeses = { de: string; ate: string }
+
+const mmaaaa = (m: string) => `${m.slice(5)}/${m.slice(0, 4)}`
+/** 'Notas por produto 01/2026 a 11/2026' (ou só '11/2026' quando é um mês). */
+const descricaoPeriodo = ({ de, ate }: PeriodoMeses) =>
+  `Notas por produto ${de === ate ? mmaaaa(de) : `${mmaaaa(de)} a ${mmaaaa(ate)}`}`
+
+/** O inverso de descricaoPeriodo (para refazer a base ao desfazer uma importação). */
+const periodoDoDetalhe = (d?: string): PeriodoMeses | null => {
+  const ms = [...(d ?? '').matchAll(/(\d\d)\/(\d{4})/g)].map((m) => `${m[2]}-${m[1]}`)
+  return ms.length ? { de: ms[0], ate: ms.at(-1)! } : null
+}
 
 export class Base {
   t: Tabelas
@@ -268,6 +295,7 @@ export class Base {
       notas: 2,
       contatos: 3,
       financeiro: 4,
+      produtosCfop: 5,
     }
     const comTipo = await Promise.all(
       arquivos.map(async (a) => ({
@@ -280,7 +308,7 @@ export class Base {
       (a) => ordem[a.tipo] ?? 9,
       (a) => a.nome
     )
-    for (const { nome, conteudo, tipo } of fila) {
+    for (const { nome, conteudo, tipo, periodo } of fila) {
       if (!tipo) {
         resumo.erros.push(
           `${nome}: tipo não reconhecido (não parece um export de orçamentos, vendas ou contatos do Bling, nem o PDF de notas ou de recebimentos/pagamentos)`
@@ -314,6 +342,19 @@ export class Base {
           n = this.importarFinanceiro(lido, h)
           const aviso = this.conferirTotaisFinanceiro(lido.mes, lido.tipo)
           if (aviso) resumo.avisos.push(aviso)
+        } else if (tipo === 'produtosCfop') {
+          if (!periodo || !MES_RE.test(periodo.de) || !MES_RE.test(periodo.ate))
+            throw new Error(
+              'informe o período (meses) do relatório de notas por produto: o arquivo não traz datas'
+            )
+          if (periodo.de > periodo.ate)
+            throw new Error('período do relatório: "de" depois de "até"')
+          detalhe = descricaoPeriodo(periodo)
+          const anterior = this.t.arquivos.find(
+            (a) => a.tipo === 'produtosCfop' && a.detalhe === detalhe && a.hash !== h
+          )
+          if (anterior) resumo.avisos.push(`${nome} substitui ${anterior.arquivo} (${detalhe}).`)
+          n = this.importarProdutosCfop(lerProdutosCfop(conteudo), periodo, h)
         } else n = this.importarNotas(await lerNotasPdf(conteudo, nome))
       } catch (e) {
         // mostra o erro do arquivo e segue com os outros
@@ -362,6 +403,20 @@ export class Base {
       (r) => r.pedido
     )
     return ids.size
+  }
+
+  /** Um relatório de notas por produto substitui o anterior do mesmo período. */
+  private importarProdutosCfop(lidas: ProdutoCfopLido[], { de, ate }: PeriodoMeses, hash: string) {
+    const mesmo = (x: ProdutoCfop) => x.de === de && x.ate === ate
+    const substituidos = new Set(
+      this.t.produtosCfop.filter((x) => mesmo(x) && x.arquivo !== hash).map((x) => x.arquivo)
+    )
+    this.t.arquivos = this.t.arquivos.filter((a) => !substituidos.has(a.hash))
+    this.t.produtosCfop = [
+      ...this.t.produtosCfop.filter((x) => !mesmo(x)),
+      ...lidas.map((l) => ({ ...l, de, ate, arquivo: hash })),
+    ]
+    return lidas.length
   }
 
   /**
@@ -763,7 +818,17 @@ export class Base {
 
     const nova = new Base()
     for (const { a, conteudo } of conteudos) {
-      await nova.importar([{ nome: a.arquivo, conteudo: conteudo!, tipo: a.tipo }], true)
+      await nova.importar(
+        [
+          {
+            nome: a.arquivo,
+            conteudo: conteudo!,
+            tipo: a.tipo,
+            periodo: periodoDoDetalhe(a.detalhe),
+          },
+        ],
+        true
+      )
       const reg = nova.t.arquivos.find((x) => x.hash === a.hash)
       if (reg) reg.importado_em = a.importado_em
     }

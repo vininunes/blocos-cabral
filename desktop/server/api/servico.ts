@@ -22,6 +22,11 @@ import {
   coberturaFinanceiro,
 } from '../features/financeiro/relatorio-financeiro'
 import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
+import {
+  conferenciaCfop,
+  periodosProdutosCfop,
+  produtosPorCfop,
+} from '../features/produtos/relatorio-produtos-cfop'
 import { calcularProjecao } from '../features/provisao/projecao'
 import { calcularProvisao } from '../features/provisao/provisao'
 import { calcularPosicao } from '../motor/posicao'
@@ -146,7 +151,12 @@ export function criarServico(pastas: Pastas) {
     const projecao = !inc || inc.has('projecao') ? calcularProjecao(base, hoje()) : null
     if (tipo === 'ppt')
       return gravarSaida(nomeArquivo(rel, 'pptx'), await gerarPpt(rel, projecao, q.secoes))
-    const abas = { ...rel.tabelasExcel(), ...abasAcompanhamento(rel.p.fim), ...abasFinanceiro(rel) }
+    const abas = {
+      ...rel.tabelasExcel(),
+      ...abasAcompanhamento(rel.p.fim),
+      ...abasFinanceiro(rel),
+      ...abasProdutosCfop(rel),
+    }
     const escolhidas = inc
       ? Object.fromEntries(
           Object.entries(abas).filter(([nome]) => inc.has(SECAO_DA_ABA[nome] ?? ''))
@@ -164,6 +174,17 @@ export function criarServico(pastas: Pastas) {
       'Financeiro por conta': f.porConta,
       'Financeiro por tipo': f.porTipo,
       Conciliação: f.conciliacao,
+    }
+  }
+
+  /** Abas de produtos × CFOP (relatórios importados cujo período toca o do relatório). */
+  function abasProdutosCfop(rel: Relatorio): Record<string, Tabela> {
+    const [ini, fim] = [rel.p.inicio.slice(0, 7), rel.p.fim.slice(0, 7)]
+    const periodos = periodosProdutosCfop(base).filter((x) => x.de <= fim && x.ate >= ini)
+    if (!periodos.length) return {}
+    return {
+      'Produtos por CFOP': produtosPorCfop(base, periodos),
+      'Conferência CFOP': conferenciaCfop(base, periodos),
     }
   }
 
@@ -348,6 +369,7 @@ export function criarServico(pastas: Pastas) {
         nome: guardarEmEntrada(pastas.entrada, a.nome, conteudo),
         conteudo,
         tipo: a.tipo as TipoArquivo,
+        periodo: a.periodo ?? null,
       }
     })
     const resumo = await base.importar(arquivos)
@@ -375,6 +397,7 @@ export function criarServico(pastas: Pastas) {
     pedidos: ['Pedidos', 'Pedidos (itens)'],
     notas: ['Notas', 'Notas fiscais'],
     financeiro: ['Financeiro', 'Financeiro (recebimentos e pagamentos)'],
+    produtosCfop: ['ProdutosCfop', 'Produtos × CFOP'],
     arquivos: ['Arquivos', 'Arquivos importados'],
   }
 
@@ -528,6 +551,7 @@ export function criarServico(pastas: Pastas) {
     exportar,
     exportarBase: exportarBaseXlsx,
     exportarBackup,
+    conferenciaCfop: () => conferenciaCfop(base),
     secoesExportacao: () => ({ secoes: SECOES, modelos: MODELOS }),
     restaurarBackup,
     exportarCarteira,

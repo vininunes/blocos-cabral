@@ -109,6 +109,8 @@ export type ArquivoParaImportar = {
   nome: string
   tipo?: TipoArquivo
   conteudo: string /* base64 */
+  /** Notas por produto/CFOP: período do relatório em meses ('AAAA-MM'). */
+  periodo?: { de: string; ate: string }
 }
 export type PedidoImportacao = { arquivos: ArquivoParaImportar[] }
 
@@ -128,6 +130,7 @@ export type TabelaBanco =
   | 'pedidos'
   | 'notas'
   | 'financeiro'
+  | 'produtosCfop'
   | 'arquivos'
 
 /** GET /api/banco: cobertura de cada fonte, dia a dia (dias com registros e quantos). */

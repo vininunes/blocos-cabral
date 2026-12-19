@@ -133,6 +133,8 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
     const rota = `${req.method} ${url.pathname}`
     exigeAdmin(rota)
     switch (rota) {
+      case 'GET /api/banco/conferencia-cfop':
+        return sendJson(res, 200, servico.conferenciaCfop())
       case 'GET /api/exportar/secoes':
         return sendJson(res, 200, servico.secoesExportacao())
       case 'GET /api/admin':

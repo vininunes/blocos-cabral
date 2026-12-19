@@ -51,8 +51,9 @@ Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as fe
 | `pedidos` | aba Pedidos, a entregar (acompanhamento: o simples faturamento 5922 não é entrega; as remessas 5116 dão baixa no contrato), tabela Pedidos (Admin) |
 | `faturamento` | classificação das notas (CFOP), tabelas Notas e Operações (Admin); Faturado x Entregue no PowerPoint/Excel |
 | `clientes` | ranking, cadastro e classe ABC (Admin) |
-| `produtos`, `vendedores` | rankings |
+| `vendedores` | ranking |
 | `provisao` | provisão x realizado, lançamento, meta e projeção |
+| `produtos` | ranking de produtos; notas por produto × CFOP (.xls do Bling, período informado na importação): tabela e conferência da classificação das notas (Admin), abas Produtos por CFOP e Conferência CFOP no Excel |
 | `financeiro` | recebimentos e pagamentos do mês (PDFs do Bling), por conta e por tipo de contato, conciliação recebido x faturado, contatos financeiros (Admin) |
 | `base` | importação em lote, cobertura, arquivos importados e desfazer |
 

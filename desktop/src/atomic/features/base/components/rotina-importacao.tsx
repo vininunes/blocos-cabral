@@ -91,7 +91,7 @@ function Checklist({ p }: { p: ResultadoPosicao }) {
         </table>
       </div>
       <div>
-        <div className="mb-1 font-semibold">Mensal: recebimentos e pagamentos</div>
+        <div className="mb-1 font-semibold">Mensal: financeiro e produtos × CFOP</div>
         <table className="w-full">
           <thead>
             <tr>
@@ -122,12 +122,23 @@ function Checklist({ p }: { p: ResultadoPosicao }) {
                 ))}
               </tr>
             ))}
+            <tr>
+              <td className="py-1 pr-2">Produtos × CFOP (opcional)</td>
+              {meses.map((m) => (
+                <td key={m} className={td}>
+                  <span className="inline-flex justify-center">
+                    <Marca ok={p.produtosCfopMeses.includes(m)} parcial />
+                  </span>
+                </td>
+              ))}
+            </tr>
           </tbody>
         </table>
       </div>
       <p className="text-muted-foreground">
         Orçamentos, vendas e notas: exportar do Bling toda semana. Recebimentos e pagamentos: no
-        início de cada mês, o mês anterior (por contato e por conta financeira).
+        início de cada mês, o mês anterior (por contato e por conta financeira) e, se quiser
+        conferir o CFOP, o relatório de notas por produto do mês.
       </p>
     </div>
   )

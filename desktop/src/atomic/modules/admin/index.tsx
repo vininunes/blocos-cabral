@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { TabelaBanco } from '@server/api/api-tipos'
 import { fmtNum } from '@server/nucleo/utils'
 import {
+  Barcode,
   Building2,
   ClipboardList,
   Database,
@@ -37,6 +38,7 @@ import { OperacoesAdmin } from '@/atomic/features/faturamento/admin/operacoes-ad
 import { ContatosFinanceirosAdmin } from '@/atomic/features/financeiro/admin/contatos-financeiros-admin'
 import { FinanceiroAdmin } from '@/atomic/features/financeiro/admin/financeiro-admin'
 import { PedidosAdmin } from '@/atomic/features/pedidos/admin/pedidos-admin'
+import { ProdutosCfopAdmin } from '@/atomic/features/produtos/admin/produtos-cfop-admin'
 import {
   ItensPropostasAdmin,
   PropostasAdmin,
@@ -56,6 +58,7 @@ const ICONES: Record<Aba, typeof Database> = {
   notas: Receipt,
   operacoes: Tags,
   financeiro: Wallet,
+  produtosCfop: Barcode,
   contatosFinanceiros: Users,
   clientes: Building2,
   provisao: Target,
@@ -69,6 +72,7 @@ const ORDEM: Aba[] = [
   'operacoes',
   'financeiro',
   'contatosFinanceiros',
+  'produtosCfop',
   'clientes',
   'provisao',
   'arquivos',
@@ -166,6 +170,7 @@ function AdminLiberado() {
         {aba === 'operacoes' && <OperacoesAdmin />}
         {aba === 'financeiro' && <FinanceiroAdmin />}
         {aba === 'contatosFinanceiros' && <ContatosFinanceirosAdmin />}
+        {aba === 'produtosCfop' && <ProdutosCfopAdmin />}
         {aba === 'clientes' && <ClientesAdmin />}
         {aba === 'provisao' && <ProvisaoClientes />}
         {aba === 'arquivos' && <ArquivosImportados />}

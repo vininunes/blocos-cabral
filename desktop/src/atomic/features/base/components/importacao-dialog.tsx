@@ -39,8 +39,24 @@ const FORMATOS: Record<TipoArquivo, string> = {
   notas: '.pdf',
   contatos: '.csv',
   financeiro: '.pdf',
+  produtosCfop: '.xls',
 }
-const TODOS: TipoArquivo[] = ['orcamentos', 'vendas', 'notas', 'contatos', 'financeiro']
+const TODOS: TipoArquivo[] = [
+  'orcamentos',
+  'vendas',
+  'notas',
+  'contatos',
+  'financeiro',
+  'produtosCfop',
+]
+
+/** Mês anterior ao de hoje ('AAAA-MM'): sugestão para o período do relatório de produtos. */
+function mesAnterior() {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
 
 /** Um arquivo escolhido, com o que a API identificou antes de importar. */
 type Escolhido = {
@@ -51,13 +67,16 @@ type Escolhido = {
   tipo: TipoArquivo | null
   importadoComo: string | null
   falhou: boolean
+  /** Notas por produto: período do relatório em meses (o arquivo não traz datas). */
+  de: string
+  ate: string
 }
 
 type Situacao =
   | { vai: true }
   | {
       vai: false
-      aviso: 'verificando' | 'falha' | 'naoReconhecido' | 'outroTipo' | 'jaImportado'
+      aviso: 'verificando' | 'falha' | 'naoReconhecido' | 'outroTipo' | 'jaImportado' | 'semMes'
     }
   | { vai: false; aviso: 'repetido'; de: string }
 
@@ -70,6 +89,11 @@ function situacoes(lista: Escolhido[], tipos: TipoArquivo[]): Situacao[] {
     if (!e.tipo) return { vai: false, aviso: 'naoReconhecido' }
     if (!tipos.includes(e.tipo)) return { vai: false, aviso: 'outroTipo' }
     if (e.importadoComo) return { vai: false, aviso: 'jaImportado' }
+    if (
+      e.tipo === 'produtosCfop' &&
+      !(/^\d{4}-\d{2}$/.test(e.de) && /^\d{4}-\d{2}$/.test(e.ate) && e.de <= e.ate)
+    )
+      return { vai: false, aviso: 'semMes' }
     const igual = vistos.get(e.conteudo)
     if (igual) return { vai: false, aviso: 'repetido', de: igual }
     vistos.set(e.conteudo, e.nome)
@@ -143,7 +167,17 @@ function Resultado({ r }: { r: RespostaImportacao }) {
 }
 
 /** Linha da lista de escolhidos: nome, tipo identificado, aviso e remover. */
-function LinhaArquivo({ e, s, remover }: { e: Escolhido; s: Situacao; remover: () => void }) {
+function LinhaArquivo({
+  e,
+  s,
+  remover,
+  mudarMes,
+}: {
+  e: Escolhido
+  s: Situacao
+  remover: () => void
+  mudarMes: (m: Partial<Pick<Escolhido, 'de' | 'ate'>>) => void
+}) {
   const { t } = useTranslation()
   const tipoCurto = (tipo: TipoArquivo) => t(`relatorioImportacao.tipoCurto.${tipo}`)
   let aviso: string | null = null
@@ -157,6 +191,7 @@ function LinhaArquivo({ e, s, remover }: { e: Escolhido; s: Situacao; remover: (
       aviso = t('relatorioImportacao.jaImportado', { nome: e.importadoComo })
     else if (s.aviso === 'repetido')
       aviso = t('relatorioImportacao.repetidoSelecao', { nome: s.de })
+    else if (s.aviso === 'semMes') aviso = t('relatorioImportacao.semMes')
   }
   const alerta = !s.vai && s.aviso !== 'verificando'
   return (
@@ -176,6 +211,26 @@ function LinhaArquivo({ e, s, remover }: { e: Escolhido; s: Situacao; remover: (
           {e.tipo && (
             <span className="shrink-0 rounded-full border px-2 py-px text-[11px] text-muted-foreground">
               {tipoCurto(e.tipo)}
+            </span>
+          )}
+          {e.tipo === 'produtosCfop' && !e.importadoComo && (
+            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              {t('relatorioImportacao.periodoDe')}
+              <input
+                type="month"
+                aria-label={t('relatorioImportacao.periodoDe')}
+                value={e.de}
+                onChange={(ev) => mudarMes({ de: ev.target.value })}
+                className="h-6 rounded-md border bg-background px-1 text-xs text-foreground"
+              />
+              {t('relatorioImportacao.periodoAte')}
+              <input
+                type="month"
+                aria-label={t('relatorioImportacao.periodoAte')}
+                value={e.ate}
+                onChange={(ev) => mudarMes({ ate: ev.target.value })}
+                className="h-6 rounded-md border bg-background px-1 text-xs text-foreground"
+              />
             </span>
           )}
         </div>
@@ -236,6 +291,8 @@ export function ImportacaoDialog({
           tipo: null,
           importadoComo: null,
           falhou: false,
+          de: mesAnterior(),
+          ate: mesAnterior(),
         },
       ])
       void (async () => {
@@ -314,6 +371,7 @@ export function ImportacaoDialog({
                     e={e}
                     s={sits[i]}
                     remover={() => setLista((l) => l.filter((x) => x.id !== e.id))}
+                    mudarMes={(m) => atualizar(e.id, m)}
                   />
                 ))}
               </ul>
@@ -350,6 +408,7 @@ export function ImportacaoDialog({
                       nome: e.nome,
                       tipo: e.tipo!,
                       conteudo: e.conteudo!,
+                      ...(e.tipo === 'produtosCfop' ? { periodo: { de: e.de, ate: e.ate } } : {}),
                     })),
                   })
                 }

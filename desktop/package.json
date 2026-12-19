@@ -62,7 +62,7 @@
     "cmdk": "1.1.1",
     "dayjs": "1.11.13",
     "electron": "^44.3.0",
-    "electron-builder -c.directories.output=$HOME/Library/Caches/relatorio-blocos-cabral/release": "^26.15.3",
+    "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
     "eslint": "9.23.0",
     "eslint-plugin-react": "7.37.4",
@@ -94,6 +94,7 @@
     "vite": "6.2.3",
     "vite-plugin-svgr": "4.5.0",
     "vitest": "3.2.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "4.1.12"
   },
   "resolutions": {

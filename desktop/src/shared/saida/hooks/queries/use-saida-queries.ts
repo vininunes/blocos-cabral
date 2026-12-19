@@ -1,16 +1,26 @@
 import type { ConsultaRelatorio } from '@server/api/api-tipos'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 
-import { exportar, type TipoExportacao } from '../../api/http-saida'
+import { exportar, fetchMontador, type TipoExportacao } from '../../api/http-saida'
 
 export function useExportarMutation() {
   return useMutation({
     mutationFn: ({
       tipo,
       consulta,
+      secoes,
     }: {
       tipo: TipoExportacao
       consulta: ConsultaRelatorio | null
-    }) => exportar(tipo, consulta),
+      secoes?: string[]
+    }) => exportar(tipo, consulta, secoes),
+  })
+}
+
+export function useMontadorQuery() {
+  return useQuery({
+    queryKey: ['montador'],
+    queryFn: ({ signal }) => fetchMontador(signal),
+    staleTime: Infinity,
   })
 }

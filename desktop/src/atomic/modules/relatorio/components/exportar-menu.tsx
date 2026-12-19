@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { useAtomValue } from 'jotai'
 import {
   Archive,
@@ -25,6 +27,8 @@ import { relatorioConsultaAtom } from '@/shared/relatorio/store/periodo-state'
 import { abrirArquivo, type TipoExportacao } from '@/shared/saida/api/http-saida'
 import { useExportarMutation } from '@/shared/saida/hooks/queries/use-saida-queries'
 
+import { MontadorDialog } from './montador-dialog'
+
 const ROTULO: Record<TipoExportacao, string> = {
   ppt: 'PowerPoint gerado',
   excel: 'Excel gerado',
@@ -41,9 +45,10 @@ export function RelatorioExportacaoMenu() {
   const consulta = useAtomValue(relatorioConsultaAtom)
   const exportar = useExportarMutation()
 
-  const gerar = (tipo: TipoExportacao) =>
+  const [montador, setMontador] = useState<'ppt' | 'excel' | null>(null)
+  const gerar = (tipo: TipoExportacao, secoes?: string[]) =>
     exportar.mutate(
-      { tipo, consulta: tipo === 'base' || tipo === 'backup' ? null : consulta },
+      { tipo, consulta: tipo === 'base' || tipo === 'backup' ? null : consulta, secoes },
       {
         onSuccess: ({ nome }) =>
           toast.success(ROTULO[tipo], {
@@ -56,46 +61,58 @@ export function RelatorioExportacaoMenu() {
     )
 
   return (
-    <DropdownMenu>
-      {/* mesmo float card e botão das abas (PageActionTabs / page actions) */}
-      <FloatCard className="flex h-9 items-center px-1">
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 gap-1.5 rounded-lg px-2.5 text-xs"
-            disabled={exportar.isPending}
-          >
-            {exportar.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Download className="size-3.5" />
-            )}
-            {exportar.isPending ? 'Gerando…' : 'Exportar'}
-          </Button>
-        </DropdownMenuTrigger>
-      </FloatCard>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">
-          Relatório (período e filtros atuais)
-        </DropdownMenuLabel>
-        <DropdownMenuItem disabled={!consulta} onSelect={() => gerar('ppt')}>
-          <Presentation className="size-4" /> PowerPoint (.pptx)
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!consulta} onSelect={() => gerar('excel')}>
-          <FileSpreadsheet className="size-4" /> Excel (.xlsx)
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={!consulta} onSelect={() => gerar('carteira')}>
-          <Briefcase className="size-4" /> Carteira em processo (.xlsx)
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => gerar('base')}>
-          <Database className="size-4" /> Base completa (.xlsx)
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => gerar('backup')}>
-          <Archive className="size-4" /> Backup completo (.zip)
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        {/* mesmo float card e botão das abas (PageActionTabs / page actions) */}
+        <FloatCard className="flex h-9 items-center px-1">
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1.5 rounded-lg px-2.5 text-xs"
+              disabled={exportar.isPending}
+            >
+              {exportar.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Download className="size-3.5" />
+              )}
+              {exportar.isPending ? 'Gerando…' : 'Exportar'}
+            </Button>
+          </DropdownMenuTrigger>
+        </FloatCard>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            Relatório (período e filtros atuais)
+          </DropdownMenuLabel>
+          <DropdownMenuItem disabled={!consulta} onSelect={() => setMontador('ppt')}>
+            <Presentation className="size-4" /> PowerPoint (.pptx)…
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!consulta} onSelect={() => setMontador('excel')}>
+            <FileSpreadsheet className="size-4" /> Excel (.xlsx)…
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!consulta} onSelect={() => gerar('carteira')}>
+            <Briefcase className="size-4" /> Carteira em processo (.xlsx)
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => gerar('base')}>
+            <Database className="size-4" /> Base completa (.xlsx)
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => gerar('backup')}>
+            <Archive className="size-4" /> Backup completo (.zip)
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <MontadorDialog
+        tipo={montador ?? 'ppt'}
+        consulta={consulta}
+        aberto={montador !== null}
+        onOpenChange={(v) => !v && setMontador(null)}
+        onGerar={(secoes) => {
+          gerar(montador!, secoes)
+          setMontador(null)
+        }}
+      />
+    </>
   )
 }

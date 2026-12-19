@@ -11,12 +11,14 @@ import { relatorioFiltrosAtom } from '@/shared/relatorio/store/periodo-state'
 
 import { PERSONALIZADO, SelectComIntervalo } from './select-com-intervalo'
 
+/**
+ * Tipos de período na tela (enxugamento: saíram Dia e Semestre, pouco usados — o motor ainda
+ * aceita os dois; Personalizado cobre um dia ou seis meses).
+ */
 const TIPOS: TipoPeriodo[] = [
-  'Dia',
   'Semana',
   'Mês',
   'Trimestre',
-  'Semestre',
   'Ano',
   'Personalizado',
   'Todo o período',
@@ -97,7 +99,10 @@ export function RelatorioFiltrosAcoes({
       <SelectComIntervalo
         className="w-64"
         valor={f.modo}
-        opcoes={MODOS_COMPARACAO.map((m) => ({ value: m.valor, name: m.rotulo }))}
+        opcoes={MODOS_COMPARACAO.filter((m) => m.naTela !== false).map((m) => ({
+          value: m.valor,
+          name: m.rotulo,
+        }))}
         onEscolher={(v) => setF((x) => ({ ...x, modo: v as ModoComparacao }))}
         intervalo={{
           de: f.cmpDe ?? periodoB?.inicio ?? null,

@@ -7,6 +7,7 @@ import path from 'node:path'
 
 import { COLUNAS_BASE, excelRelatorio, exportarBase, exportarTabela } from '../exportacao/planilha'
 import { gerarPpt, nomeArquivo } from '../exportacao/ppt'
+import { incluidas, MODELOS, SECAO_DA_ABA, SECOES } from '../exportacao/secoes'
 import { Base, guardarEmEntrada, VERSAO_BASE } from '../features/base/base'
 import { detectarTipo } from '../features/base/tipo-arquivo'
 import { indicadoresClientes } from '../features/clientes/clientes'
@@ -135,17 +136,23 @@ export function criarServico(pastas: Pastas) {
     return { nome, caminho }
   }
 
-  async function exportar(tipo: 'ppt' | 'excel', q: ConsultaRelatorio) {
+  /**
+   * PowerPoint ou Excel do relatório na tela. `secoes`: as seções escolhidas no montador
+   * (vazio = todas).
+   */
+  async function exportar(tipo: 'ppt' | 'excel', q: ConsultaRelatorio & { secoes?: string[] }) {
     const { rel } = relatorioDe(q)
-    return tipo === 'ppt'
-      ? gravarSaida(nomeArquivo(rel, 'pptx'), await gerarPpt(rel, calcularProjecao(base, hoje())))
-      : gravarSaida(
-          nomeArquivo(rel, 'xlsx'),
-          await excelRelatorio(
-            { ...rel.tabelasExcel(), ...abasAcompanhamento(rel.p.fim), ...abasFinanceiro(rel) },
-            calcularProjecao(base, hoje())
-          )
+    const inc = incluidas(q.secoes)
+    const projecao = !inc || inc.has('projecao') ? calcularProjecao(base, hoje()) : null
+    if (tipo === 'ppt')
+      return gravarSaida(nomeArquivo(rel, 'pptx'), await gerarPpt(rel, projecao, q.secoes))
+    const abas = { ...rel.tabelasExcel(), ...abasAcompanhamento(rel.p.fim), ...abasFinanceiro(rel) }
+    const escolhidas = inc
+      ? Object.fromEntries(
+          Object.entries(abas).filter(([nome]) => inc.has(SECAO_DA_ABA[nome] ?? ''))
         )
+      : abas
+    return gravarSaida(nomeArquivo(rel, 'xlsx'), await excelRelatorio(escolhidas, projecao))
   }
 
   /** Abas do financeiro no Excel (só quando há relatórios financeiros importados). */
@@ -526,6 +533,7 @@ export function criarServico(pastas: Pastas) {
     exportar,
     exportarBase: exportarBaseXlsx,
     exportarBackup,
+    secoesExportacao: () => ({ secoes: SECOES, modelos: MODELOS }),
     restaurarBackup,
     exportarCarteira,
     exportarTabela: exportarTabelaBanco,

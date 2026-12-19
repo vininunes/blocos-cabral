@@ -246,3 +246,10 @@ export type PedidoContatoFinanceiro = {
 
 /** Tela Acompanhamento (posição atual). GET /api/acompanhamento */
 export type { FontePosicao, ResultadoPosicao } from '../motor/posicao'
+
+/** Montador da exportação. GET /api/exportar/secoes */
+export type { SecaoExportacao } from '../exportacao/secoes'
+export type MontadorExportacao = {
+  secoes: import('../exportacao/secoes').SecaoExportacao[]
+  modelos: { id: string; titulo: string; secoes: string[] }[]
+}

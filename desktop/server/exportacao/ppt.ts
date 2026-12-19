@@ -9,6 +9,7 @@ import PptxGenJS from 'pptxgenjs'
 import path from 'node:path'
 
 import { indicadoresClientes } from '../features/clientes/clientes'
+import { calcularFinanceiro, rotuloMes } from '../features/financeiro/relatorio-financeiro'
 import { calcularAcompanhamento } from '../features/pedidos/acompanhamento'
 import type { LinhaProjecao, ResultadoProjecao } from '../features/provisao/projecao'
 import { calcularProvisao } from '../features/provisao/provisao'
@@ -27,6 +28,7 @@ import {
   norm,
 } from '../nucleo/utils'
 import { CORES_PROJECAO, METAS_PROJECAO, temProjecao } from './planilha'
+import { incluidas } from './secoes'
 
 const SW = 960
 const SH = 540
@@ -149,7 +151,9 @@ class Deck {
 
   constructor(
     readonly rel: Relatorio,
-    private readonly proj: ResultadoProjecao | null = null
+    private readonly proj: ResultadoProjecao | null = null,
+    /** Seções escolhidas no montador (null = todas). */
+    private readonly secoes: Set<string> | null = null
   ) {
     this.pptx.layout = 'LAYOUT_WIDE' // 13,333 x 7,5 pol = 960 x 540 pt
     this.pptx.author = 'Blocos Cabral'
@@ -799,24 +803,76 @@ class Deck {
     )
   }
 
+  /** A seção entra no deck? (montador; sem escolha, todas) */
+  inclui(id: string) {
+    return !this.secoes || this.secoes.has(id)
+  }
+
   deckCompleto() {
     const r = this.rel
     this.capa()
-    let s = this.resumo('Resumo do período')
-    if (r.coberturaB === 'total')
+    let s: Slide
+    if (this.inclui('resumo')) {
+      s = this.resumo('Resumo do período')
+      if (r.coberturaB === 'total')
+        this.texto(
+          s,
+          'Faturamento = notas de venda (venda + entrega futura 5116, quando o material sai). Entregue = pedidos com nota de entrega, pela data da nota. Carteira = propostas em negociação no fim do período.',
+          M,
+          SH - 56,
+          SW - 2 * M,
+          14,
+          9,
+          false,
+          CINZA_TXT
+        )
+    }
+    if (r.compara && this.inclui('comparativo')) this.comparativo()
+
+    if (this.inclui('evolucao')) this.evolucaoCompleto()
+    if (this.inclui('funil')) this.funil()
+    if (this.inclui('vendedores')) this.vendedoresCompleto()
+    if (this.inclui('clientes')) {
+      s = this.slide('Top 10 clientes (faturamento)')
+      this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
+    }
+    if (this.inclui('produtos')) {
+      s = this.slide('Top 10 produtos (faturamento)')
+      this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
       this.texto(
         s,
-        'Faturamento = notas fiscais emitidas (igual ao Bling). Entregue = pedidos com nota, pela data da nota. Carteira = propostas em negociação no fim do período.',
+        'Itens dos pedidos que já têm nota fiscal no período.',
         M,
-        SH - 56,
+        SH - 58,
         SW - 2 * M,
         14,
         9,
         false,
         CINZA_TXT
       )
-    if (r.compara) this.comparativo()
+    }
+    if (this.inclui('provisao')) this.provisao()
+    if (this.inclui('projecao')) this.projecao()
+    if (this.inclui('aprovadas')) {
+      s = this.slide('Vendas aprovadas no período')
+      this.lista(s, r.lista(C.APROVADO), [70, 270, 170, 110, 85, 175])
+    }
+    if (this.inclui('cancelamentos')) this.cancelamentos()
+    if (this.inclui('aguardandoNota')) {
+      const ag = r.aguardandoNota()
+      const total = num(ag, 'Valor').reduce((x, y) => x + y, 0)
+      s = this.slide(
+        'Pedidos aguardando nota fiscal',
+        `${ag.linhas.length} pedidos feitos no período ainda sem nota: ${fmtMoeda(total)}. Entram em Entregue/Faturado quando a nota for emitida.`
+      )
+      this.lista(s, ag, [70, 330, 210, 120, 110], [], 96)
+    }
+    if (this.inclui('acompanhamento')) this.acompanhamento()
+    if (this.inclui('financeiro')) this.financeiro()
+  }
 
+  evolucaoCompleto() {
+    const r = this.rel
     const ev = r.evolucao()
     const cat = ev.colunas[0]
     const fat = num(ev, C.FATURADO),
@@ -827,7 +883,7 @@ class Deck {
     const sub =
       `Faturado: ${fmtMoeda(soma(fat))}  ·  Entregue: ${fmtMoeda(soma(ent))}` +
       (iMax >= 0 ? `  ·  maior faturamento: ${cats[iMax]} (${fmtMoeda(fat[iMax])})` : '')
-    s = this.slide(`Faturamento x Entregue por ${cat.toLowerCase()}`, sub)
+    const s = this.slide(`Faturamento x Entregue por ${cat.toLowerCase()}`, sub)
     this.grafico(
       s,
       cats,
@@ -838,9 +894,12 @@ class Deck {
       370,
       { cores: [C.AZUL, C.CINZA], legenda: true }
     )
+  }
 
+  funil() {
+    const r = this.rel
     const fu = r.funil()
-    s = this.slide(
+    const s = this.slide(
       'Funil de propostas',
       'Propostas emitidas no período e a situação em que estão hoje.'
     )
@@ -853,7 +912,10 @@ class Deck {
       l: 500,
       top: 120,
     })
+  }
 
+  vendedoresCompleto() {
+    const r = this.rel
     const cols = [
       'Vendedor',
       'Faturado',
@@ -864,7 +926,7 @@ class Deck {
       'Canceladas',
     ]
     const ve = selecionar(r.vendedores(), cols.concat(r.compara ? ['Variação'] : []))
-    s = this.slide('Vendedores')
+    const s = this.slide('Vendedores')
     this.tabela(
       s,
       ve,
@@ -891,92 +953,104 @@ class Deck {
       false,
       CINZA_TXT
     )
-
-    s = this.slide('Top 10 clientes (faturamento)')
-    this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
-    s = this.slide('Top 10 produtos (faturamento)')
-    this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
-    this.texto(
-      s,
-      'Itens dos pedidos que já têm nota fiscal no período.',
-      M,
-      SH - 58,
-      SW - 2 * M,
-      14,
-      9,
-      false,
-      CINZA_TXT
-    )
-
-    this.provisao()
-    this.projecao()
-
-    s = this.slide('Vendas aprovadas no período')
-    this.lista(s, r.lista(C.APROVADO), [70, 270, 170, 110, 85, 175])
-
-    this.cancelamentos()
-
-    const ag = r.aguardandoNota()
-    s = this.slide(
-      'Pedidos aguardando nota fiscal',
-      `${ag.linhas.length} pedidos feitos no período ainda sem nota: ${fmtMoeda(soma(num(ag, 'Valor')))}. Entram em Entregue/Faturado quando a nota for emitida.`
-    )
-    this.lista(s, ag, [70, 330, 210, 120, 110], [], 96)
-
-    this.acompanhamento()
   }
 
   deckFoco() {
     const r = this.rel
     const st = r.filtro
     this.capa()
-    this.resumo(`Resumo: ${st}`)
-    if (r.compara) this.comparativo()
-    const ev = r.evolucao()
-    const cat = ev.colunas[0]
-    const cats = col(ev, cat).map(String)
+    if (this.inclui('resumo')) this.resumo(`Resumo: ${st}`)
+    if (r.compara && this.inclui('comparativo')) this.comparativo()
     let s: Slide
-    if (st === C.PROCESSO) {
-      s = this.slide(
-        'Carteira em aberto por idade',
-        'Propostas em negociação no fim do período, pelo tempo desde a emissão.'
-      )
-      this.grafico(s, cats, { Valor: num(ev, 'Valor') }, M, 110, SW - 2 * M, 340, {
-        tipo: 'bar',
-        cores: [C.AZUL],
-      })
-    } else {
-      const vals = num(ev, st)
-      s = this.slide(
-        `${st} por ${cat.toLowerCase()}`,
-        `Total: ${fmtMoeda(vals.reduce((a, b) => a + b, 0))}  ·  ${fmtNum(num(ev, 'Qtd').reduce((a, b) => a + b, 0))} registros`
-      )
-      this.grafico(s, cats, { [st]: vals }, M, 110, SW - 2 * M, 370, {
-        cores: [st === C.CANCELADO ? C.VERMELHO : C.AZUL],
-      })
+    if (this.inclui('evolucao')) {
+      const ev = r.evolucao()
+      const cat = ev.colunas[0]
+      const cats = col(ev, cat).map(String)
+      if (st === C.PROCESSO) {
+        s = this.slide(
+          'Carteira em aberto por idade',
+          'Propostas em negociação no fim do período, pelo tempo desde a emissão.'
+        )
+        this.grafico(s, cats, { Valor: num(ev, 'Valor') }, M, 110, SW - 2 * M, 340, {
+          tipo: 'bar',
+          cores: [C.AZUL],
+        })
+      } else {
+        const vals = num(ev, st)
+        s = this.slide(
+          `${st} por ${cat.toLowerCase()}`,
+          `Total: ${fmtMoeda(vals.reduce((a, b) => a + b, 0))}  ·  ${fmtNum(num(ev, 'Qtd').reduce((a, b) => a + b, 0))} registros`
+        )
+        this.grafico(s, cats, { [st]: vals }, M, 110, SW - 2 * M, 370, {
+          cores: [st === C.CANCELADO ? C.VERMELHO : C.AZUL],
+        })
+      }
     }
-    s = this.slide('Vendedores')
-    this.tabela(
-      s,
-      r.vendedores(),
-      { Qtd: 'i', Valor: 'm', 'Valor anterior': 'm', Diferença: 'dm', Variação: 'v' },
-      r.compara ? [280, 60, 150, 150, 140, 100] : [480, 120, 280]
-    )
-    s = this.slide('Top 10 clientes')
-    this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
-    s = this.slide('Top 10 produtos')
-    this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
+    if (this.inclui('vendedores')) {
+      s = this.slide('Vendedores')
+      this.tabela(
+        s,
+        r.vendedores(),
+        { Qtd: 'i', Valor: 'm', 'Valor anterior': 'm', Diferença: 'dm', Variação: 'v' },
+        r.compara ? [280, 60, 150, 150, 140, 100] : [480, 120, 280]
+      )
+    }
+    if (this.inclui('clientes')) {
+      s = this.slide('Top 10 clientes')
+      this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
+    }
+    if (this.inclui('produtos')) {
+      s = this.slide('Top 10 produtos')
+      this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
+    }
     if (st === C.FATURADO) {
-      this.provisao() // provisão é comparada com o faturamento
-      this.projecao()
+      if (this.inclui('provisao')) this.provisao() // provisão é comparada com o faturamento
+      if (this.inclui('projecao')) this.projecao()
     }
-    if (st === C.ENTREGUE) this.acompanhamento() // entregas dando baixa nos pedidos em aberto
-    if (st === C.CANCELADO) this.cancelamentos()
-    else {
+    if (st === C.ENTREGUE && this.inclui('acompanhamento')) this.acompanhamento()
+    if (st === C.CANCELADO) {
+      if (this.inclui('cancelamentos')) this.cancelamentos()
+    } else if (this.inclui('detalhamento')) {
       s = this.slide('Detalhamento (maiores valores)')
       if (st === C.PROCESSO) this.lista(s, r.lista(), [65, 405, 150, 100, 80, 80])
       else this.lista(s, r.lista(), [70, 280, 170, 110, 85, 175])
     }
+    if (this.inclui('financeiro')) this.financeiro()
+  }
+
+  /** Financeiro dos meses do período: por tipo de contato, por conta e a conciliação por cliente. */
+  financeiro() {
+    const r = this.rel
+    if (!r.base.t.financeiro.length) return
+    const f = calcularFinanceiro(r.base, r.p, null)
+    const meses = f.a.meses.map(rotuloMes).join(', ')
+    let s = this.slide(
+      'Financeiro: recebido x pago',
+      `${meses}  ·  recebido ${fmtMoeda(f.a.recebido)}  ·  pago ${fmtMoeda(f.a.pago)}  ·  saldo ${fmtMoeda(f.a.saldo)}`
+    )
+    this.tabela(s, f.porTipo, { Recebido: 'm', Pago: 'm' }, [190, 110, 110], { top: 100 })
+    this.tabela(s, f.porConta, { Recebido: 'm', Pago: 'm', Saldo: 'm' }, [130, 100, 100, 100], {
+      l: 480,
+      top: 100,
+    })
+    s = this.slide(
+      'Conciliação por cliente: recebido x faturado',
+      'Faturado e recebido do mesmo mês não batem pelo prazo de pagamento: compare com os 2 meses antes.'
+    )
+    const c = selecionar(f.conciliacao, [
+      'Cliente',
+      'Recebido',
+      'Faturado no período',
+      'Faturado nos 2 meses antes',
+      'Situação',
+    ])
+    this.tabela(
+      s,
+      c,
+      { Recebido: 'm', 'Faturado no período': 'm', 'Faturado nos 2 meses antes': 'm' },
+      [290, 120, 140, 160, 170],
+      { top: 100 }
+    )
   }
 
   cancelamentos() {
@@ -1347,9 +1421,11 @@ class Deck {
 /** `projecao`: quadro de metas e projeção (mês atual e seguinte); sem ele, o slide não entra. */
 export async function gerarPpt(
   rel: Relatorio,
-  projecao: ResultadoProjecao | null = null
+  projecao: ResultadoProjecao | null = null,
+  /** Seções escolhidas no montador (vazio = todas). */
+  secoes?: string[] | null
 ): Promise<Uint8Array> {
-  const d = new Deck(rel, projecao)
+  const d = new Deck(rel, projecao, incluidas(secoes))
   if (rel.filtro === TODOS) d.deckCompleto()
   else d.deckFoco()
   const out = await d.pptx.write({ outputType: 'nodebuffer' })

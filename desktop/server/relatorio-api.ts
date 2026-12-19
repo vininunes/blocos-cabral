@@ -133,6 +133,8 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
     const rota = `${req.method} ${url.pathname}`
     exigeAdmin(rota)
     switch (rota) {
+      case 'GET /api/exportar/secoes':
+        return sendJson(res, 200, servico.secoesExportacao())
       case 'GET /api/admin':
         return sendJson(res, 200, { ativo: admin })
       case 'POST /api/admin/entrar': {
@@ -179,7 +181,7 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
       }
       case 'POST /api/exportar/ppt':
       case 'POST /api/exportar/excel': {
-        const consulta = await json<ConsultaRelatorio>(req)
+        const consulta = await json<ConsultaRelatorio & { secoes?: string[] }>(req)
         const tipo = url.pathname.endsWith('ppt') ? 'ppt' : 'excel'
         return sendJson(
           res,

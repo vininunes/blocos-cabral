@@ -1,12 +1,12 @@
 export const relatorioFiltrosTextsPTBR = {
   relatorioFiltros: {
     tipo: 'Tipo de período',
-    tipoAjuda: 'Dia, Semana (segunda a domingo), Mês, Trimestre, Semestre, Ano ou Personalizado.',
+    tipoAjuda: 'Semana (segunda a domingo), Mês, Trimestre, Ano, Personalizado ou Todo o período.',
     status: 'Status da operação',
     statusAjuda: 'Todos = relatório completo. Um status gera o relatório focado nele.',
     modo: 'Comparar com',
     modoAjuda:
-      'Não comparar: só os números do período. Período anterior, até o mesmo dia: o período em andamento até o último dia com dados contra o anterior até o mesmo ponto (ex.: 1 a 16/out x 1 a 16/set). Período anterior completo: o período inteiro contra o anterior inteiro. Mesmo período do ano passado: o mesmo corte, um ano antes. Personalizado: datas escolhidas.',
+      'Não comparar: só os números do período. Período anterior, até o mesmo dia: o período em andamento até o último dia com dados contra o anterior até o mesmo ponto (ex.: 1 a 16/out x 1 a 16/set). Mesmo período do ano passado: o mesmo corte, um ano antes. Personalizado: datas escolhidas.',
     de: 'De',
     ate: 'Até',
     cmpDe: 'Comparar de',

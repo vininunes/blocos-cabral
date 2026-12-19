@@ -128,3 +128,15 @@ describe('base exportada em .xlsx', () => {
     expect(p.getCell(2, 2).value).toBeInstanceOf(Date)
   })
 })
+
+describe('montador', () => {
+  it('só entram as seções escolhidas', async () => {
+    const r = new Relatorio(base, SEMANA, 'Todos')
+    const zip = await JSZip.loadAsync(await gerarPpt(r, null, ['resumo', 'vendedores']))
+    const slides = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    expect(slides.length).toBe(3) // capa + resumo + vendedores
+    const textos = await Promise.all(slides.map((n) => zip.file(n)!.async('string')))
+    expect(textos.some((t) => t.includes('Vendedores'))).toBe(true)
+    expect(textos.some((t) => t.includes('Funil de propostas'))).toBe(false)
+  })
+})

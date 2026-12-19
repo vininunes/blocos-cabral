@@ -1,10 +1,7 @@
 /** Ordenação das tabelas feitas à mão (mesmas regras da tabela padrão do relatório). */
 import { describe, expect, it } from 'vitest'
 
-import {
-  ordenarPor,
-  primeiroSentido,
-} from '../src/atomic/features/relatorio-tabela/hooks/use-ordenacao'
+import { ordenarPor, primeiroSentido } from '../src/shared/tabela/hooks/use-ordenacao'
 
 describe('ordenação de tabelas', () => {
   it('números, texto (pt-BR, sem acento/caixa) e datas; vazios sempre no fim', () => {

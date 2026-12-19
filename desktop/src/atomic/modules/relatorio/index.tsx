@@ -10,34 +10,34 @@ import { Loading } from '@/atomic/base-components/loading'
 import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty-state'
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
-import { RelatorioAcompanhamento } from '@/atomic/features/relatorio-acompanhamento/components/relatorio-acompanhamento'
-import { RelatorioDetalhamento } from '@/atomic/features/relatorio-detalhamento/components/relatorio-detalhamento'
-import { RelatorioExportacaoMenu } from '@/atomic/features/relatorio-exportacao/components/relatorio-exportacao-menu'
-import { RelatorioCoberturaAviso } from '@/atomic/features/relatorio-filtros/components/relatorio-cobertura-aviso'
+import { RelatorioIndicadores } from '@/atomic/features/kpis/components/kpis-cartoes'
+import { RelatorioAcompanhamento } from '@/atomic/features/pedidos/components/acompanhamento'
+import { RelatorioPedidos } from '@/atomic/features/pedidos/components/pedidos-lista'
+import { RelatorioProvisao } from '@/atomic/features/provisao/components/provisao'
+
+import { Banco } from '@/atomic/modules/admin'
+
+import { RelatorioRanking } from '@/shared/ranking/components/ranking'
+import {
+  useEstadoBaseQuery,
+  useRelatorioQuery,
+} from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
+import { relatorioFiltrosAtom } from '@/shared/relatorio/store/periodo-state'
+
+import { RelatorioHeader } from '@/app/layout/components/app-header'
+
+import { DESKTOP_PLATFORM } from '@/config/desktop'
+
+import { RelatorioDetalhamento } from './components/aba-detalhamento'
+import { RelatorioVisaoGeral } from './components/aba-visao-geral'
+import { RelatorioCoberturaAviso } from './components/barra-periodo/relatorio-cobertura-aviso'
 import {
   RelatorioFiltrosAcoes,
   RelatorioFiltroStatus,
   RelatorioTipoPeriodo,
-} from '@/atomic/features/relatorio-filtros/components/relatorio-filtros-barra'
-import { RelatorioPeriodoFaixa } from '@/atomic/features/relatorio-filtros/components/relatorio-periodo-faixa'
-import { RelatorioIndicadores } from '@/atomic/features/relatorio-indicadores/components/relatorio-indicadores'
-import { RelatorioPedidos } from '@/atomic/features/relatorio-pedidos/components/relatorio-pedidos'
-import { RelatorioProvisao } from '@/atomic/features/relatorio-provisao/components/relatorio-provisao'
-import { RelatorioRanking } from '@/atomic/features/relatorio-rankings/components/relatorio-ranking'
-import { RelatorioVisaoGeral } from '@/atomic/features/relatorio-visao-geral/components/relatorio-visao-geral'
-
-import {
-  useEstadoBaseQuery,
-  useRelatorioQuery,
-} from '@/atomic/features/relatorio-consulta/hooks/queries/use-relatorio-queries'
-
-import { relatorioFiltrosAtom } from '@/atomic/features/relatorio-filtros/store/relatorio-filtros-state'
-
-import { Banco } from '@/atomic/modules/banco'
-
-import { DESKTOP_PLATFORM } from '@/config/desktop'
-
-import { RelatorioHeader } from './components/relatorio-header'
+} from './components/barra-periodo/relatorio-filtros-barra'
+import { RelatorioPeriodoFaixa } from './components/barra-periodo/relatorio-periodo-faixa'
+import { RelatorioExportacaoMenu } from './components/exportar-menu'
 import { RELATORIO_TABS, type RelatorioTab } from './constants/relatorio-tabs'
 import { relatorioTabAtom, telaAtom, type Tela } from './store/relatorio-state'
 

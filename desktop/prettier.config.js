@@ -48,7 +48,15 @@ const config = {
     '',
     '^@/atomic/features/[^/]+/store/.*$',
     '',
+    '^@/atomic/features/[^/]+/(admin|api|translation)/.*$',
+    '',
     '^@/atomic/modules/(.*)$',
+
+    // Camada compartilhada do app e casca (layout)
+    '',
+    '^@/shared/(.*)$',
+    '',
+    '^@/app/(.*)$',
 
     // Demais camadas
     '',

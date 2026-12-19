@@ -1,7 +1,8 @@
-import { relatorioFiltrosTextsPTBR } from '@/atomic/features/relatorio-filtros/translation/relatorio-filtros-texts'
-import { relatorioImportacaoTextsPTBR } from '@/atomic/features/relatorio-importacao/translation/relatorio-importacao-texts'
+import { relatorioImportacaoTextsPTBR } from '@/atomic/features/base/translation/importacao-texts'
 
 import { relatorioTextsPTBR } from '@/atomic/modules/relatorio/translation/relatorio-texts'
+
+import { relatorioFiltrosTextsPTBR } from '@/shared/relatorio/translation/periodo-texts'
 
 export const portuguese = {
   translation: {

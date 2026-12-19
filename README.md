@@ -4,7 +4,11 @@ O relatório agora é um **app instalável (Electron)** em [`desktop/`](desktop/
 design system próprio, instaladores para Windows e macOS, base em JSON, PowerPoint e Excel.
 
 Fluxo: **Processo de venda → Aprovado → Entregue (pedido) → Faturado (nota fiscal)**, ou **Cancelado**.
-Faturamento = notas emitidas pela data de emissão (igual ao "Evolução do Faturamento" do Bling).
+Faturamento = notas de **venda** pela data de emissão: Venda (5101/5102/6101) + Venda de entrega
+futura (5116, quando o material sai). Ficam fora o simples faturamento (5922, que vira o saldo a
+entregar), as remessas e as devoluções; a classe de cada operação fica em Banco de dados →
+Operações das notas. O total de todas as notas (igual ao "Evolução do Faturamento" do Bling)
+aparece como **Total das notas (Bling)**, para conferência.
 
 ## Instalar
 

@@ -5,7 +5,7 @@
  */
 import type { Base } from '../features/base/base'
 import * as clientesFeature from '../features/clientes/relatorio-clientes'
-import { notasFaturadas } from '../features/faturamento/classificacao'
+import { classificador, notasFaturadas } from '../features/faturamento/classificacao'
 import * as faturamentoFeature from '../features/faturamento/relatorio-faturamento'
 import * as kpisFeature from '../features/kpis/relatorio-kpis'
 import * as pedidosFeature from '../features/pedidos/relatorio-pedidos'
@@ -140,8 +140,12 @@ export class Relatorio {
 
   /** Primeira nota de cada pedido (drop_duplicates('pedido')). */
   notaPorPedido() {
+    // o simples faturamento (5922) não é entrega: o pedido só entra em Entregue com outra nota
+    const classe = classificador(this.base)
     const m = new Map<string, (typeof this.base.notas)[number]>()
-    for (const n of this.base.notas) if (n.pedido !== '' && !m.has(n.pedido)) m.set(n.pedido, n)
+    for (const n of this.base.notas)
+      if (n.pedido !== '' && !m.has(n.pedido) && classe(n).classe !== 'simples_faturamento')
+        m.set(n.pedido, n)
     return m
   }
 

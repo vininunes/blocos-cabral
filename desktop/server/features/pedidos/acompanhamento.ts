@@ -7,11 +7,15 @@
  *   a data do pedido de entrega. Cada entrega é usada uma vez; o que passar do pedido não dá baixa.
  * - % entregue = valor entregue (quantidade x preço do pedido em aberto) / valor do pedido.
  * - Posição no fim do período: pedidos em aberto feitos até `ate` e entregas com nota até `ate`.
+ * - Entrega futura: a nota de simples faturamento (CFOP 5922) não é entrega — o material ainda
+ *   não saiu. O pedido dela não fica "com nota" nem dá baixa no contrato; quem dá baixa são as
+ *   remessas (5116), como qualquer entrega.
  */
 import type { Tabela } from '../../motor/relatorio'
 import * as C from '../../nucleo/config'
 import { dia, type Dia } from '../../nucleo/datas'
 import { chaveCliente, type Base } from '../base/base'
+import { classificador } from '../faturamento/classificacao'
 
 export type Situacao = 'Sem entrega' | 'Parcial' | 'Concluído'
 
@@ -85,9 +89,12 @@ const pedidosDe = (v: string) =>
     .filter(Boolean)
 
 export function calcularAcompanhamento(base: Base, ate: Dia): ResultadoAcompanhamento {
+  // notas de entrega: todas, menos o simples faturamento da entrega futura (5922)
+  const classe = classificador(base)
+  const notasDeEntrega = base.notas.filter((n) => classe(n).classe !== 'simples_faturamento')
   // nota de cada pedido (a mais antiga): o pedido com nota é uma entrega
   const notaDe = new Map<string, { nf: string; data: Dia }>()
-  for (const n of base.notas) {
+  for (const n of notasDeEntrega) {
     const d = dia(n.data)
     if (!n.pedido || !d) continue
     for (const p of pedidosDe(n.pedido)) {
@@ -95,7 +102,7 @@ export function calcularAcompanhamento(base: Base, ate: Dia): ResultadoAcompanha
       if (!atual || d < atual.data) notaDe.set(p, { nf: n.nf, data: d })
     }
   }
-  const temNota = new Set(base.notas.flatMap((n) => pedidosDe(n.pedido)))
+  const temNota = new Set(notasDeEntrega.flatMap((n) => pedidosDe(n.pedido)))
 
   // pedidos em aberto: sem nota própria e ligados a uma proposta aprovada, feitos até `ate`
   const propostaDe = new Map<string, string>()

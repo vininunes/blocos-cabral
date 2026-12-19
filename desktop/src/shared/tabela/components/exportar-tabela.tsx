@@ -14,7 +14,7 @@ import { exportarTabela } from '../api/http-tabela'
  * Exportar a tabela da aba em .xlsx: as linhas que estão na tela (busca e ordenação). O arquivo
  * vai para saida/, com o aviso para abrir ou mostrar na pasta (como o menu Exportar).
  */
-export function BancoExportar({ pedido }: { pedido: () => PedidoExportarTabela }) {
+export function ExportarTabela({ pedido }: { pedido: () => PedidoExportarTabela }) {
   const exportar = useMutation({ mutationFn: exportarTabela })
   return (
     <Button

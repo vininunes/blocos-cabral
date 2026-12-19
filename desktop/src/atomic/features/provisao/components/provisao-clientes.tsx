@@ -21,8 +21,8 @@ import { useOrdenacao, type ValorOrdenavel } from '@/shared/tabela/hooks/use-ord
 
 import { cn } from '@/lib/tailwind/utils'
 
-import { BancoProvisaoDialog } from './provisao-dialog'
-import { RelatorioProvisaoLoteDialog } from './provisao-lote-dialog'
+import { ProvisaoDialog } from './provisao-dialog'
+import { ProvisaoLoteDialog } from './provisao-lote-dialog'
 
 type FiltroAbc = 'Todos' | 'A' | 'B' | 'C' | '-'
 /** Larguras fixas (px) das colunas: não mudam com o scroll da lista virtualizada. */
@@ -56,7 +56,7 @@ const documento = (d: string) =>
  * Clientes para lançar provisão: classe ABC e dados básicos, provisão vigente e lançamento por
  * cliente ou para vários de uma vez (seleção).
  */
-export function RelatorioProvisaoClientes() {
+export function ProvisaoClientes() {
   const { data, isPending } = useClientesQuery()
   const [busca, setBusca] = useState('')
   const [abc, setAbc] = useState<FiltroAbc>('Todos')
@@ -250,12 +250,12 @@ export function RelatorioProvisaoClientes() {
         a provisão é a do mês atual.
       </p>
 
-      <BancoProvisaoDialog
+      <ProvisaoDialog
         cliente={individual?.chave ?? null}
         nome={individual?.nome ?? ''}
         onClose={() => setIndividual(null)}
       />
-      <RelatorioProvisaoLoteDialog
+      <ProvisaoLoteDialog
         aberto={lote}
         clientes={selecionados.map((c) => ({ chave: c.chave, nome: c.nome }))}
         onClose={() => setLote(false)}

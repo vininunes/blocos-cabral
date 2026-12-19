@@ -23,7 +23,7 @@ type Celula = { fonte: string; tabela: string; dia: string; n: number }
  * registros no dia) e, em destaque, o período comum a todas — o "até agora" do relatório. A
  * virada de cada ano aparece como uma linha, com o ano no topo.
  */
-export function BancoCobertura({ estado }: { estado: EstadoBanco }) {
+export function CoberturaBase({ estado }: { estado: EstadoBanco }) {
   const [ini, fim] = estado.cobertura
   const build = useCallback(
     (width: number, height: number) => {

@@ -130,7 +130,7 @@ function Barra({ pct }: { pct: number }) {
  * foi entregue. As entregas (pedidos com nota do mesmo cliente e produto) dão baixa sozinhas, no
  * pedido em aberto mais antigo. Posição no fim do período escolhido.
  */
-export function RelatorioAcompanhamento({ rel }: { rel: RespostaRelatorio }) {
+export function AcompanhamentoPedidos({ rel }: { rel: RespostaRelatorio }) {
   const ac = rel.acompanhamento
   const [filtro, setFiltro] = useState<Filtro>('Em aberto')
   const [busca, setBusca] = useState('')

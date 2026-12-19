@@ -12,7 +12,7 @@ import { PageActionSearch } from '@/atomic/components/page-actions/page-action-s
 import { useClientesQuery } from '@/atomic/features/clientes/hooks/queries/use-clientes-queries'
 
 import { CabecalhoOrdenavel } from '@/shared/tabela/components/cabecalho-ordenavel'
-import { BancoExportar } from '@/shared/tabela/components/exportar-tabela'
+import { ExportarTabela } from '@/shared/tabela/components/exportar-tabela'
 import { TabelaVirtual } from '@/shared/tabela/components/tabela-virtual'
 import { useOrdenacao, type ValorOrdenavel } from '@/shared/tabela/hooks/use-ordenacao'
 
@@ -90,7 +90,7 @@ function IconeTendencia({ t }: { t: ClienteIndicadores['tendencia'] }) {
  * situação e observações, e o estimador Curva ABC / potencial por grupo econômico. Exporta a
  * lista da tela em .xlsx.
  */
-export function BancoClientes() {
+export function ClientesAdmin() {
   const { data, isPending } = useClientesQuery()
   const [busca, setBusca] = useState('')
   const [abc, setAbc] = useState<'Todos' | 'A' | 'B' | 'C' | '-'>('Todos')
@@ -183,7 +183,7 @@ export function BancoClientes() {
           ))}
         </ToggleGroup>
         <div className="ml-auto" />
-        <BancoExportar
+        <ExportarTabela
           pedido={() => ({
             nome: 'Clientes',
             colunas: COLUNAS_EXPORTACAO,

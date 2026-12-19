@@ -23,7 +23,7 @@ import { PageActionSearch } from '@/atomic/components/page-actions/page-action-s
 import { cn } from '@/lib/tailwind/utils'
 
 import { campoNumerico, formatarCampo } from '../helpers/formato-campo'
-import { BancoExportar } from './exportar-tabela'
+import { ExportarTabela } from './exportar-tabela'
 import { TextoStatus } from './texto-status'
 
 type Linha = Record<string, string | number | null>
@@ -33,7 +33,7 @@ const POR_PAGINA = 50
  * Tabela do banco (DataTable do design system): busca em todas as colunas, ordenação pelo
  * valor e paginação de 50 linhas. `acoes` adiciona uma coluna de ação por linha.
  */
-export function BancoTabela({
+export function TabelaDaBase({
   conteudo,
   ferramentas,
   exportarComo,
@@ -125,7 +125,7 @@ export function BancoTabela({
         {(ferramentas || exportarComo) && (
           <div className="ml-auto flex items-center gap-2">
             {exportarComo && (
-              <BancoExportar
+              <ExportarTabela
                 pedido={() => ({
                   nome: exportarComo,
                   colunas: conteudo.colunas,

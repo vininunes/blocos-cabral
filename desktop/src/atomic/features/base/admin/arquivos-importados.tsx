@@ -10,13 +10,13 @@ import Tooltip from '@/atomic/base-components/tooltip'
 
 import { useDesfazerImportacaoMutation } from '@/atomic/features/base/hooks/queries/use-base-queries'
 
-import { BancoTabela } from '@/shared/tabela/components/tabela-banco'
+import { TabelaDaBase } from '@/shared/tabela/components/tabela-banco'
 import { useTabelaBancoQuery } from '@/shared/tabela/hooks/queries/use-tabela-queries'
 
-import { RelatorioImportacaoDialog } from '../components/importacao-dialog'
+import { ImportacaoDialog } from '../components/importacao-dialog'
 
 /** Arquivos importados: importar qualquer arquivo do Bling e desfazer uma importação. */
-export function BancoArquivos() {
+export function ArquivosImportados() {
   const { data, isPending } = useTabelaBancoQuery('arquivos')
   const desfazer = useDesfazerImportacaoMutation()
   const [alvo, setAlvo] = useState<{ hash: string; arquivo: string } | null>(null)
@@ -30,10 +30,10 @@ export function BancoArquivos() {
         daquele arquivo: a base é refeita com os demais (a partir das cópias em entrada/), mantendo
         clientes, provisões e metas.
       </p>
-      <BancoTabela
+      <TabelaDaBase
         conteudo={data}
         exportarComo="Arquivos importados"
-        ferramentas={<RelatorioImportacaoDialog rotulo="Importar arquivos" />}
+        ferramentas={<ImportacaoDialog rotulo="Importar arquivos" />}
         acoes={(l) => (
           <Tooltip text="Desfazer importação">
             <Button

@@ -25,7 +25,7 @@ import {
 import { ProvisaoMeses } from './provisao-meses'
 
 /** Os mesmos valores mensais para os clientes selecionados; meses vazios não mexem em nada. */
-export function RelatorioProvisaoLoteDialog({
+export function ProvisaoLoteDialog({
   clientes,
   aberto,
   onClose,

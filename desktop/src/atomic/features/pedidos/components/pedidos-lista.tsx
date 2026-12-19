@@ -22,7 +22,7 @@ function Metrica({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 /** Aba Pedidos: todos os pedidos conforme período e status, com filtro de entrega e busca. */
-export function RelatorioPedidos({ rel }: { rel: RespostaRelatorio }) {
+export function PedidosLista({ rel }: { rel: RespostaRelatorio }) {
   const [situacao, setSituacao] = useState<'Todos' | 'Sim' | 'Não'>('Todos')
   const [busca, setBusca] = useState('')
   const { tabela, explicacao } = rel.pedidos

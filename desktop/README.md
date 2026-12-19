@@ -27,14 +27,37 @@ Python/Streamlit, que foi removido do repositório.
 ```
 desktop/
 ├── vendor/design-system/ # design system: base-components/components/lib/hooks (aliases @/...)
-├── src/atomic/features/  # uma pasta por funcionalidade (api, components, hooks, models, store, translation)
-├── src/atomic/modules/   # telas que compõem as features (relatorio/)
+├── src/atomic/features/  # features de domínio (ver abaixo)
+├── src/atomic/modules/   # telas que compõem as features: relatorio/ e admin/
+├── src/shared/           # gráficos, tabelas, ranking, consulta/período do relatório, saida/
+├── src/app/layout/       # casca do app: header, navegação entre telas, janela
 ├── src/styles/           # tokens do design system com as cores da Cabral
 ├── server/               # API local + motor do relatório (leitores, base, métricas, PPT, Excel)
 ├── electron/main.ts      # janela + servidor interno em 127.0.0.1 (token de sessão)
 ├── tests/                # vitest (os testes com dados reais rodam quando entrada/ existe)
 └── electron-builder.yml  # dmg/zip (macOS) e NSIS (Windows)
 ```
+
+### Features e módulos
+
+Mesmo modelo das fichas do T2S: **feature** é uma unidade de negócio, autocontida em
+`src/atomic/features/<nome>` (api, components, hooks, helpers, `admin/` com as páginas do
+Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as features.
+
+| Feature | O que tem |
+|---|---|
+| `kpis` | cartões, acumulado A x B, altas e quedas, evolução do status |
+| `propostas` | funil, carteira por idade, tabelas Propostas e Itens (Admin) |
+| `pedidos` | aba Pedidos, Acompanhamento, tabela Pedidos (Admin) |
+| `faturamento` | Faturado x Entregue, tabela Notas (Admin) |
+| `clientes` | ranking, cadastro e classe ABC (Admin) |
+| `produtos`, `vendedores` | rankings |
+| `provisao` | provisão x realizado, lançamento, meta e projeção |
+| `base` | importação em lote, cobertura, arquivos importados e desfazer |
+
+O período não é feature: a barra fica no módulo `relatorio` e o estado em `src/shared/relatorio`.
+Uma feature não importa um módulo nem a casca; entre features, só dependências de domínio
+(ex.: `provisao` usa o selo ABC de `clientes`).
 
 ## Desenvolvimento
 

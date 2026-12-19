@@ -186,7 +186,7 @@ function LinhaArquivo({ e, s, remover }: { e: Escolhido; s: Situacao; remover: (
  * misturados (o tipo de cada um vem do conteúdo); na tela Banco de dados cada tabela abre só o
  * seu (ex.: Notas -> vários PDFs de notas) e avisa quando um arquivo é de outro tipo.
  */
-export function RelatorioImportacaoDialog({
+export function ImportacaoDialog({
   variante = 'default',
   tipos = TODOS,
   rotulo,

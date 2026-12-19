@@ -21,8 +21,8 @@ import { filtrarTabela } from '@/shared/tabela/helpers/filtrar-tabela'
 import { cn } from '@/lib/tailwind/utils'
 
 import { GraficoProvisaoClientes, type ItemProvisao } from './grafico-provisao-clientes'
-import { RelatorioProjecao } from './projecao'
-import { RelatorioProvisaoClientes } from './provisao-clientes'
+import { Projecao } from './projecao'
+import { ProvisaoClientes } from './provisao-clientes'
 
 const eixoMil = (v: number) => `R$ ${fmtNum(v / 1000)} mil`
 const MAX_CLIENTES_GRAFICO = 15
@@ -61,7 +61,7 @@ function Cartao({
  * Provisão x realizado no período: o que se esperava vender (total mensal de cada cliente,
  * dividido pelos dias úteis do mês) contra o faturamento (notas) desses clientes.
  */
-export function RelatorioProvisao({ rel }: { rel: RespostaRelatorio }) {
+export function ProvisaoAba({ rel }: { rel: RespostaRelatorio }) {
   const [vista, setVista] = useState<'acompanhamento' | 'projecao' | 'lancar'>(
     rel.provisao.clientesComProvisao ? 'acompanhamento' : 'lancar'
   )
@@ -96,9 +96,9 @@ export function RelatorioProvisao({ rel }: { rel: RespostaRelatorio }) {
         )}
       </div>
       {vista === 'lancar' ? (
-        <RelatorioProvisaoClientes />
+        <ProvisaoClientes />
       ) : vista === 'projecao' ? (
-        <RelatorioProjecao onLancar={() => setVista('lancar')} />
+        <Projecao onLancar={() => setVista('lancar')} />
       ) : (
         <Acompanhamento rel={rel} busca={busca} onLancar={() => setVista('lancar')} />
       )}

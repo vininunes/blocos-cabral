@@ -3,7 +3,7 @@ import type { TabelaBanco } from '@server/relatorio/api-tipos'
 import { Loading } from '@/atomic/base-components/loading'
 
 import { useTabelaBancoQuery } from '../hooks/queries/use-tabela-queries'
-import { BancoTabela } from './tabela-banco'
+import { TabelaDaBase } from './tabela-banco'
 
 /**
  * Uma tabela da base no Admin, com busca e exportação. `ajuda` diz de onde ela vem (a
@@ -25,7 +25,7 @@ export function TabelaBancoAba({
       <p className="shrink-0 text-xs text-muted-foreground">
         {ajuda} Para importar, use a aba Arquivos importados.
       </p>
-      <BancoTabela conteudo={data} exportarComo={nome} />
+      <TabelaDaBase conteudo={data} exportarComo={nome} />
     </div>
   )
 }

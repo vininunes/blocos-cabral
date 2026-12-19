@@ -1,10 +1,10 @@
 import type { KpiJson, RespostaRelatorio } from '@server/relatorio/api-tipos'
 
 import { fmtCurto, fmtDelta, fmtKpi } from '../helpers/formato-kpi'
-import { RelatorioKpiDelta } from './kpi-delta'
+import { KpiDelta } from './kpi-delta'
 
 /** Cartão grande: valor de A, variação e barras A x B. */
-export function RelatorioKpiDestaque({ k, rel }: { k: KpiJson; rel: RespostaRelatorio }) {
+export function KpiDestaque({ k, rel }: { k: KpiJson; rel: RespostaRelatorio }) {
   const delta = fmtDelta(k, rel)
   const maior = Math.max(Math.abs(k.atual ?? 0), Math.abs(k.anterior ?? 0)) || 1
   const linhas: [string, number | null, string][] = [[rel.nomeA, k.atual, 'bg-cabral-azul']]
@@ -18,7 +18,7 @@ export function RelatorioKpiDestaque({ k, rel }: { k: KpiJson; rel: RespostaRela
       <div className="text-2xl font-bold tabular-nums text-primary dark:text-foreground">
         {fmtKpi(k.atual, k.formato)}
       </div>
-      {delta && <RelatorioKpiDelta delta={delta} />}
+      {delta && <KpiDelta delta={delta} />}
       {rel.compara && (
         <div className="mt-1 space-y-1">
           {linhas.map(([rot, v, cor]) => {

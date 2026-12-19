@@ -42,7 +42,7 @@ function itensGrafico(t: Tabela, colValor: string): ItemRanking[] {
 }
 
 /** Vendedores, Clientes e Produtos: Tabela | Gráfico. */
-export function RelatorioRanking({ rel, ranking }: { rel: RespostaRelatorio; ranking: Ranking }) {
+export function RankingPeriodo({ rel, ranking }: { rel: RespostaRelatorio; ranking: Ranking }) {
   const [vista, setVista] = useState<Vista>('tabela')
   const [busca, setBusca] = useState('')
   const t: Tabela = rel[ranking]

@@ -18,9 +18,9 @@ import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tab
 
 import { useEstadoBancoQuery } from '@/atomic/features/base/hooks/queries/use-base-queries'
 
-import { BancoArquivos } from '@/atomic/features/base/admin/arquivos-importados'
-import { BancoCobertura } from '@/atomic/features/base/admin/cobertura'
-import { BancoClientes } from '@/atomic/features/clientes/admin/clientes-admin'
+import { ArquivosImportados } from '@/atomic/features/base/admin/arquivos-importados'
+import { CoberturaBase } from '@/atomic/features/base/admin/cobertura'
+import { ClientesAdmin } from '@/atomic/features/clientes/admin/clientes-admin'
 import { NotasAdmin } from '@/atomic/features/faturamento/admin/notas-admin'
 import { PedidosAdmin } from '@/atomic/features/pedidos/admin/pedidos-admin'
 import {
@@ -52,7 +52,7 @@ export function Admin() {
   return (
     // ocupa a janela inteira: cobertura e abas fixas, a tabela estica e rola por dentro
     <div className="mx-auto flex h-full max-w-[1600px] flex-col gap-4 p-4">
-      <BancoCobertura estado={estado} />
+      <CoberturaBase estado={estado} />
       <div className="flex shrink-0 overflow-x-auto">
         <PageActionTabs
           tabs={ORDEM.map((t) => {
@@ -72,8 +72,8 @@ export function Admin() {
         {aba === 'itensPropostas' && <ItensPropostasAdmin />}
         {aba === 'pedidos' && <PedidosAdmin />}
         {aba === 'notas' && <NotasAdmin />}
-        {aba === 'clientes' && <BancoClientes />}
-        {aba === 'arquivos' && <BancoArquivos />}
+        {aba === 'clientes' && <ClientesAdmin />}
+        {aba === 'arquivos' && <ArquivosImportados />}
       </div>
     </div>
   )

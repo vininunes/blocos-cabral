@@ -33,7 +33,7 @@ const anoAtual = () => new Date().getFullYear()
  * Provisão do cliente: total previsto (R$) para cada mês do ano. O relatório divide o total do
  * mês igualmente pelos dias úteis dele.
  */
-export function BancoProvisaoDialog({
+export function ProvisaoDialog({
   cliente,
   nome,
   onClose,

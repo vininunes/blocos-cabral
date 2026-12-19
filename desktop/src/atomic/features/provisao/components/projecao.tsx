@@ -23,7 +23,7 @@ import { useOrdenacao } from '@/shared/tabela/hooks/use-ordenacao'
 import { cn } from '@/lib/tailwind/utils'
 
 import { numeroOuNulo } from '../helpers/provisao-meses'
-import { BancoProvisaoDialog } from './provisao-dialog'
+import { ProvisaoDialog } from './provisao-dialog'
 
 type ChaveMeta = 'vender_mais' | 'meta_mensal' | 'parar_vender'
 
@@ -58,7 +58,7 @@ const invalido = (t: string) => {
  * o valor total do pedido (contrato) de cada um e os totais. É o quadro que vai para o PowerPoint
  * e para a aba Projeção do Excel.
  */
-export function RelatorioProjecao({ onLancar }: { onLancar: () => void }) {
+export function Projecao({ onLancar }: { onLancar: () => void }) {
   const { data, isPending } = useProjecaoQuery()
   const [provisao, setProvisao] = useState<LinhaProjecao | null>(null)
   // os totais (tfoot) ficam sempre embaixo
@@ -180,7 +180,7 @@ export function RelatorioProjecao({ onLancar }: { onLancar: () => void }) {
         o PowerPoint e para a aba Projeção do Excel.
       </p>
 
-      <BancoProvisaoDialog
+      <ProvisaoDialog
         cliente={provisao?.cliente ?? null}
         nome={provisao?.nome ?? ''}
         onClose={() => setProvisao(null)}

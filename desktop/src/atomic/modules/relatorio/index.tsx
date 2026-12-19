@@ -9,11 +9,11 @@ import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
 import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
-import { RelatorioIndicadores } from '@/atomic/features/kpis/components/kpis-cartoes'
-import { RelatorioAcompanhamento } from '@/atomic/features/pedidos/components/acompanhamento'
-import { RelatorioPedidos } from '@/atomic/features/pedidos/components/pedidos-lista'
+import { KpisCartoes } from '@/atomic/features/kpis/components/kpis-cartoes'
+import { AcompanhamentoPedidos } from '@/atomic/features/pedidos/components/acompanhamento'
+import { PedidosLista } from '@/atomic/features/pedidos/components/pedidos-lista'
 import { RankingProdutos } from '@/atomic/features/produtos/components/ranking-produtos'
-import { RelatorioProvisao } from '@/atomic/features/provisao/components/provisao'
+import { ProvisaoAba } from '@/atomic/features/provisao/components/provisao'
 import { RankingVendedores } from '@/atomic/features/vendedores/components/ranking-vendedores'
 
 import {
@@ -65,14 +65,14 @@ function Conteudo() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
-        {tab === 'indicadores' && <RelatorioIndicadores rel={rel} />}
+        {tab === 'indicadores' && <KpisCartoes rel={rel} />}
         {tab === 'visao-geral' && <RelatorioVisaoGeral rel={rel} />}
-        {tab === 'pedidos' && <RelatorioPedidos rel={rel} />}
-        {tab === 'acompanhamento' && <RelatorioAcompanhamento rel={rel} />}
+        {tab === 'pedidos' && <PedidosLista rel={rel} />}
+        {tab === 'acompanhamento' && <AcompanhamentoPedidos rel={rel} />}
         {tab === 'vendedores' && <RankingVendedores rel={rel} />}
         {tab === 'clientes' && <RankingClientes rel={rel} />}
         {tab === 'produtos' && <RankingProdutos rel={rel} />}
-        {tab === 'provisao' && <RelatorioProvisao rel={rel} />}
+        {tab === 'provisao' && <ProvisaoAba rel={rel} />}
         {tab === 'detalhamento' && <RelatorioDetalhamento rel={rel} />}
       </div>
     </div>

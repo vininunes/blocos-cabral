@@ -22,6 +22,7 @@ import {
 import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
 import { calcularProjecao } from '../features/provisao/projecao'
 import { calcularProvisao } from '../features/provisao/provisao'
+import { calcularPosicao } from '../motor/posicao'
 import { DIMENSOES, Relatorio, TODOS, type Dimensao, type Tabela } from '../motor/relatorio'
 import * as C from '../nucleo/config'
 import { agora, dia, type Dia } from '../nucleo/datas'
@@ -409,6 +410,11 @@ export function criarServico(pastas: Pastas) {
     return calcularProjecao(base, hoje())
   }
 
+  /** Tela Acompanhamento: posição na data dos dados e até quando cada fonte tem dados. */
+  function posicao() {
+    return calcularPosicao(base, hoje())
+  }
+
   function salvarMetas(pedido: PedidoMetas) {
     base.salvarMeta(String(pedido.mes ?? ''), pedido)
     base.salvar()
@@ -434,6 +440,7 @@ export function criarServico(pastas: Pastas) {
     salvarProvisoes,
     lancarProvisaoEmLote,
     projecao,
+    posicao,
     salvarMetas,
     salvarValorTotal,
     clientes: () => indicadoresClientes(base),

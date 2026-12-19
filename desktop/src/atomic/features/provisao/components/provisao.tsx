@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import type { RespostaRelatorio } from '@server/api/api-tipos'
 import { fmtMoeda, fmtNum, fmtPct } from '@server/nucleo/utils'
-import { CalendarRange, LineChart, Target } from 'lucide-react'
+import { LineChart, Target } from 'lucide-react'
 
 import { Button } from '@/atomic/base-components/button'
 
@@ -21,7 +21,6 @@ import { filtrarTabela } from '@/shared/tabela/helpers/filtrar-tabela'
 import { cn } from '@/lib/tailwind/utils'
 
 import { GraficoProvisaoClientes, type ItemProvisao } from './grafico-provisao-clientes'
-import { Projecao } from './projecao'
 import { ProvisaoClientes } from './provisao-clientes'
 
 const eixoMil = (v: number) => `R$ ${fmtNum(v / 1000)} mil`
@@ -62,7 +61,7 @@ function Cartao({
  * dividido pelos dias úteis do mês) contra o faturamento (notas) desses clientes.
  */
 export function ProvisaoAba({ rel }: { rel: RespostaRelatorio }) {
-  const [vista, setVista] = useState<'acompanhamento' | 'projecao' | 'lancar'>(
+  const [vista, setVista] = useState<'acompanhamento' | 'lancar'>(
     rel.provisao.clientesComProvisao ? 'acompanhamento' : 'lancar'
   )
   const [busca, setBusca] = useState('')
@@ -75,11 +74,6 @@ export function ProvisaoAba({ rel }: { rel: RespostaRelatorio }) {
               value: 'acompanhamento',
               label: 'Acompanhamento',
               icon: <LineChart className="size-3.5" />,
-            },
-            {
-              value: 'projecao',
-              label: 'Projeção',
-              icon: <CalendarRange className="size-3.5" />,
             },
             { value: 'lancar', label: 'Lançar provisão', icon: <Target className="size-3.5" /> },
           ]}
@@ -97,8 +91,6 @@ export function ProvisaoAba({ rel }: { rel: RespostaRelatorio }) {
       </div>
       {vista === 'lancar' ? (
         <ProvisaoClientes />
-      ) : vista === 'projecao' ? (
-        <Projecao onLancar={() => setVista('lancar')} />
       ) : (
         <Acompanhamento rel={rel} busca={busca} onLancar={() => setVista('lancar')} />
       )}

@@ -28,7 +28,7 @@ Python/Streamlit, que foi removido do repositório.
 desktop/
 ├── vendor/design-system/ # design system: base-components/components/lib/hooks (aliases @/...)
 ├── src/atomic/features/  # features de domínio (ver abaixo)
-├── src/atomic/modules/   # telas que compõem as features: relatorio/ e admin/
+├── src/atomic/modules/   # telas que compõem as features: relatorio/, acompanhamento/ e admin/
 ├── src/shared/           # gráficos, tabelas, ranking, consulta/período do relatório, saida/
 ├── src/app/layout/       # casca do app: header, navegação entre telas, janela
 ├── src/styles/           # tokens do design system com as cores da Cabral
@@ -48,13 +48,18 @@ Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as fe
 |---|---|
 | `kpis` | cartões, acumulado A x B, altas e quedas, evolução do status |
 | `propostas` | funil, carteira por idade, tabelas Propostas e Itens (Admin) |
-| `pedidos` | aba Pedidos, Acompanhamento, tabela Pedidos (Admin) |
+| `pedidos` | aba Pedidos, a entregar (acompanhamento: o simples faturamento 5922 não é entrega; as remessas 5116 dão baixa no contrato), tabela Pedidos (Admin) |
 | `faturamento` | Faturado x Entregue, tabela Notas (Admin) |
 | `clientes` | ranking, cadastro e classe ABC (Admin) |
 | `produtos`, `vendedores` | rankings |
 | `provisao` | provisão x realizado, lançamento, meta e projeção |
 | `financeiro` | recebimentos e pagamentos do mês (PDFs do Bling), por conta e por tipo de contato, conciliação recebido x faturado, contatos financeiros (Admin) |
 | `base` | importação em lote, cobertura, arquivos importados e desfazer |
+
+Módulos: **Relatório** (como fomos no período: barra de período, comparação A x B, abas por
+feature), **Acompanhamento** (como estamos agora: posição no último dia com dados, "dados até" por
+fonte com alerta de atraso, a entregar, meta e projeção, carteira em aberto, financeiro do último
+mês) e **Admin** (Banco de dados).
 
 O período não é feature: a barra fica no módulo `relatorio` e o estado em `src/shared/relatorio`.
 Uma feature não importa um módulo nem a casca; entre features, só dependências de domínio

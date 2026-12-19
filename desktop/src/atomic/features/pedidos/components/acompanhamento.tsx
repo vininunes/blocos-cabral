@@ -4,7 +4,7 @@ import type {
   Baixa,
   ItemAcompanhado,
   PedidoAcompanhado,
-  RespostaRelatorio,
+  ResultadoAcompanhamento,
   Situacao,
 } from '@server/api/api-tipos'
 import { fmtData, fmtMoeda, fmtNum, fmtPct, fmtQtd, norm } from '@server/nucleo/utils'
@@ -128,10 +128,9 @@ function Barra({ pct }: { pct: number }) {
 /**
  * Acompanhamento de pedidos: pedidos em aberto (sem nota, de proposta aprovada) com o quanto já
  * foi entregue. As entregas (pedidos com nota do mesmo cliente e produto) dão baixa sozinhas, no
- * pedido em aberto mais antigo. Posição no fim do período escolhido.
+ * pedido em aberto mais antigo; o simples faturamento (5922) não conta como entrega.
  */
-export function AcompanhamentoPedidos({ rel }: { rel: RespostaRelatorio }) {
-  const ac = rel.acompanhamento
+export function AcompanhamentoPedidos({ ac }: { ac: ResultadoAcompanhamento }) {
   const [filtro, setFiltro] = useState<Filtro>('Em aberto')
   const [busca, setBusca] = useState('')
   const [abertos, setAbertos] = useState<Set<string>>(new Set())
@@ -160,7 +159,7 @@ export function AcompanhamentoPedidos({ rel }: { rel: RespostaRelatorio }) {
       <DetailsEmptyState
         className="h-64"
         icon={<Truck />}
-        title="Nenhum pedido em aberto até o fim do período"
+        title="Nenhum pedido em aberto"
         description="Pedidos em aberto são os pedidos sem nota própria gerados de uma proposta aprovada. As entregas (pedidos com nota do mesmo cliente e produto) dão baixa neles."
       />
     )
@@ -222,7 +221,7 @@ export function AcompanhamentoPedidos({ rel }: { rel: RespostaRelatorio }) {
       </div>
 
       {linhas.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="max-h-[560px] overflow-auto rounded-lg border bg-card">
           <table className="w-full border-collapse">
             <thead>
               <CabecalhoColunas colunas={COLUNAS} classe={th} ordenacao={ordenacao} antes={1} />
@@ -310,7 +309,8 @@ export function AcompanhamentoPedidos({ rel }: { rel: RespostaRelatorio }) {
       <p className="text-xs text-muted-foreground">
         Pedido em aberto = pedido sem nota própria, gerado de uma proposta aprovada. Cada entrega
         (pedido com nota do mesmo cliente e produto) dá baixa no pedido em aberto mais antigo. %
-        pelo valor: quantidade entregue x preço do pedido. Posição no fim do período escolhido.
+        pelo valor: quantidade entregue x preço do pedido. Posição na data dos dados (o último dia
+        que propostas, pedidos e notas cobrem).
       </p>
     </div>
   )
@@ -390,7 +390,7 @@ function Detalhe({ p }: { p: PedidoAcompanhado }) {
             </table>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Nenhuma entrega até o fim do período.</p>
+          <p className="text-xs text-muted-foreground">Nenhuma entrega ainda.</p>
         )}
       </div>
     </div>

@@ -1,9 +1,10 @@
 import { useAtom } from 'jotai'
-import { BarChart3, Database } from 'lucide-react'
+import { BarChart3, Database, Truck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
+import { Acompanhamento } from '@/atomic/modules/acompanhamento'
 import { Admin } from '@/atomic/modules/admin'
 import { Relatorio } from '@/atomic/modules/relatorio'
 import { RelatorioExportacaoMenu } from '@/atomic/modules/relatorio/components/exportar-menu'
@@ -27,6 +28,11 @@ export function AppLayout() {
           value: 'relatorio',
           label: t('app.telas.relatorio'),
           icon: <BarChart3 className="size-3.5" />,
+        },
+        {
+          value: 'acompanhamento',
+          label: t('app.telas.acompanhamento'),
+          icon: <Truck className="size-3.5" />,
         },
         {
           value: 'banco',
@@ -57,7 +63,13 @@ export function AppLayout() {
         }
       />
       <div className={`min-h-0 flex-1 ${tela === 'banco' ? 'overflow-hidden' : 'overflow-auto'}`}>
-        {tela === 'banco' ? <Admin /> : <Relatorio onIrAdmin={() => setTela('banco')} />}
+        {tela === 'banco' ? (
+          <Admin />
+        ) : tela === 'acompanhamento' ? (
+          <Acompanhamento />
+        ) : (
+          <Relatorio onIrAdmin={() => setTela('banco')} />
+        )}
       </div>
     </div>
   )

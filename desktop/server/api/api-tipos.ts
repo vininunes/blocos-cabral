@@ -243,3 +243,6 @@ export type PedidoContatoFinanceiro = {
   nome: string
   tipo: import('../nucleo/tipos').TipoContatoFinanceiro | null
 }
+
+/** Tela Acompanhamento (posição atual). GET /api/acompanhamento */
+export type { FontePosicao, ResultadoPosicao } from '../motor/posicao'

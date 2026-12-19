@@ -58,7 +58,7 @@ const invalido = (t: string) => {
  * o valor total do pedido (contrato) de cada um e os totais. É o quadro que vai para o PowerPoint
  * e para a aba Projeção do Excel.
  */
-export function Projecao({ onLancar }: { onLancar: () => void }) {
+export function Projecao({ onLancar }: { onLancar?: () => void }) {
   const { data, isPending } = useProjecaoQuery()
   const [provisao, setProvisao] = useState<LinhaProjecao | null>(null)
   // os totais (tfoot) ficam sempre embaixo
@@ -166,11 +166,13 @@ export function Projecao({ onLancar }: { onLancar: () => void }) {
             className="h-auto"
             icon={<Target />}
             title={`Nenhum cliente com provisão em ${data.rotulos.join(' ou ')}`}
-            description="Os clientes do quadro são os que têm provisão no mês atual ou no próximo. Lance a provisão na aba Lançar provisão."
+            description="Os clientes do quadro são os que têm provisão no mês atual ou no próximo. Lance a provisão no Relatório → Provisão → Lançar provisão."
           />
-          <Button variant="outline" onClick={onLancar}>
-            <Target className="size-4" /> Lançar provisão
-          </Button>
+          {onLancar && (
+            <Button variant="outline" onClick={onLancar}>
+              <Target className="size-4" /> Lançar provisão
+            </Button>
+          )}
         </div>
       )}
 

@@ -6,7 +6,6 @@ import {
   Package,
   TableProperties,
   Target,
-  Truck,
   UserRound,
   Wallet,
 } from 'lucide-react'
@@ -16,7 +15,6 @@ export const RELATORIO_TABS = [
   { value: 'indicadores', icon: Gauge },
   { value: 'visao-geral', icon: LayoutDashboard },
   { value: 'pedidos', icon: ClipboardList },
-  { value: 'acompanhamento', icon: Truck },
   { value: 'vendedores', icon: UserRound },
   { value: 'clientes', icon: Building2 },
   { value: 'produtos', icon: Package },

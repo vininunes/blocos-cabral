@@ -9,6 +9,7 @@ import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
 import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
+import { AvisoOperacoesSemClasse } from '@/atomic/features/faturamento/components/aviso-operacoes-sem-classe'
 import { KpisCartoes } from '@/atomic/features/kpis/components/kpis-cartoes'
 import { AcompanhamentoPedidos } from '@/atomic/features/pedidos/components/acompanhamento'
 import { PedidosLista } from '@/atomic/features/pedidos/components/pedidos-lista'
@@ -37,6 +38,7 @@ function Conteudo() {
   const { t } = useTranslation()
   const [tab, setTab] = useAtom(relatorioTabAtom)
   const { data: rel, isFetching, isPending } = useRelatorioQuery()
+  const { data: estado } = useEstadoBaseQuery()
 
   if (isPending || !rel) return <Loading text="Calculando o relatório…" className="h-64" />
   return (
@@ -62,6 +64,7 @@ function Conteudo() {
           <RelatorioPeriodoFaixa rel={rel} carregando={isFetching} />
         </div>
         <RelatorioCoberturaAviso rel={rel} />
+        <AvisoOperacoesSemClasse operacoes={estado?.operacoesSemClasse ?? []} />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">

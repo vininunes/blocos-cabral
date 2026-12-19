@@ -155,7 +155,7 @@ export function ClientesAdmin() {
         ))}
         <div className="rounded-lg border bg-card p-3 text-xs text-muted-foreground">
           <div className="font-medium text-foreground">Como é calculado</div>
-          Faturamento (notas) de toda a base
+          Faturamento (vendas: venda e entrega futura 5116) de toda a base
           {resumo.referencia ? ` até ${fmtData(resumo.referencia)}` : ''}, por grupo econômico (sem
           grupo, o próprio cliente). Tendência: últimos 90 dias x 90 anteriores. Potencial:
           propostas em aberto (até 90 dias) + pedidos aguardando nota.

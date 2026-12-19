@@ -1,6 +1,7 @@
 import type { RespostaRelatorio } from '@server/api/api-tipos'
 
 import { FaturadoEntregue } from '@/atomic/features/faturamento/components/faturado-entregue'
+import { FaturamentoPorOperacao } from '@/atomic/features/faturamento/components/faturamento-por-operacao'
 import { KpiAcumulado } from '@/atomic/features/kpis/components/kpi-acumulado'
 import { KpiAltasQuedas } from '@/atomic/features/kpis/components/kpi-altas-quedas'
 import { KpiEvolucao } from '@/atomic/features/kpis/components/kpi-evolucao'
@@ -10,7 +11,8 @@ import { FunilPropostas } from '@/atomic/features/propostas/components/funil-pro
 /**
  * Aba Visão geral: curva A x B e altas e quedas (kpis); no relatório completo, Faturado x
  * Entregue (faturamento) e o funil (propostas); focado num status, a carteira por idade
- * (propostas em processo) ou a evolução do status.
+ * (propostas em processo) ou a evolução do status. No completo e no Faturado, as notas por
+ * tipo de operação (faturamento).
  */
 export function RelatorioVisaoGeral({ rel }: { rel: RespostaRelatorio }) {
   return (
@@ -31,6 +33,7 @@ export function RelatorioVisaoGeral({ rel }: { rel: RespostaRelatorio }) {
       ) : (
         <KpiEvolucao rel={rel} />
       )}
+      {rel.operacoes && <FaturamentoPorOperacao operacoes={rel.operacoes} />}
     </div>
   )
 }

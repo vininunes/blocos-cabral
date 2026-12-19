@@ -10,6 +10,7 @@ import {
   FileText,
   ListTree,
   Receipt,
+  Tags,
 } from 'lucide-react'
 
 import { Loading } from '@/atomic/base-components/loading'
@@ -22,22 +23,32 @@ import { ArquivosImportados } from '@/atomic/features/base/admin/arquivos-import
 import { CoberturaBase } from '@/atomic/features/base/admin/cobertura'
 import { ClientesAdmin } from '@/atomic/features/clientes/admin/clientes-admin'
 import { NotasAdmin } from '@/atomic/features/faturamento/admin/notas-admin'
+import { OperacoesAdmin } from '@/atomic/features/faturamento/admin/operacoes-admin'
 import { PedidosAdmin } from '@/atomic/features/pedidos/admin/pedidos-admin'
 import {
   ItensPropostasAdmin,
   PropostasAdmin,
 } from '@/atomic/features/propostas/admin/propostas-admin'
 
-type Aba = TabelaBanco | 'clientes'
+type Aba = TabelaBanco | 'clientes' | 'operacoes'
 const ICONES: Record<Aba, typeof Database> = {
   propostas: FileText,
   itensPropostas: ListTree,
   pedidos: ClipboardList,
   notas: Receipt,
+  operacoes: Tags,
   clientes: Building2,
   arquivos: FileStack,
 }
-const ORDEM: Aba[] = ['propostas', 'itensPropostas', 'pedidos', 'notas', 'clientes', 'arquivos']
+const ORDEM: Aba[] = [
+  'propostas',
+  'itensPropostas',
+  'pedidos',
+  'notas',
+  'operacoes',
+  'clientes',
+  'arquivos',
+]
 
 /**
  * Admin (Banco de dados): período com dados de cada fonte e as páginas de cada feature —
@@ -59,7 +70,10 @@ export function Admin() {
             const Icone = ICONES[t]
             return {
               value: t,
-              label: `${linhas[t]?.nome ?? t} (${fmtNum(linhas[t]?.linhas ?? 0)})`,
+              label:
+                t === 'operacoes'
+                  ? 'Operações das notas'
+                  : `${linhas[t]?.nome ?? t} (${fmtNum(linhas[t]?.linhas ?? 0)})`,
               icon: <Icone className="size-3.5" />,
             }
           })}
@@ -72,6 +86,7 @@ export function Admin() {
         {aba === 'itensPropostas' && <ItensPropostasAdmin />}
         {aba === 'pedidos' && <PedidosAdmin />}
         {aba === 'notas' && <NotasAdmin />}
+        {aba === 'operacoes' && <OperacoesAdmin />}
         {aba === 'clientes' && <ClientesAdmin />}
         {aba === 'arquivos' && <ArquivosImportados />}
       </div>

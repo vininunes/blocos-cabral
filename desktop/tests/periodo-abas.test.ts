@@ -4,10 +4,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import type { ConsultaRelatorio } from '../server/relatorio/api-tipos'
-import { guardarEmEntrada } from '../server/relatorio/base'
-import { comparacao, Periodo, TODO_PERIODO } from '../server/relatorio/periodo'
-import { criarServico } from '../server/relatorio/servico'
+import type { ConsultaRelatorio } from '../server/api/api-tipos'
+import { criarServico } from '../server/api/servico'
+import { guardarEmEntrada } from '../server/features/base/base'
+import { comparacao, Periodo, TODO_PERIODO } from '../server/nucleo/periodo'
 import { arquivos } from './comum'
 
 let s: ReturnType<typeof criarServico>
@@ -19,9 +19,8 @@ beforeAll(async () => {
     saida: path.join(raiz, 'saida'),
   }
   s = criarServico(pastas)
-  await s.pronto
   for (const a of arquivos()) guardarEmEntrada(pastas.entrada, a.nome, a.conteudo)
-  await s.importarPasta()
+  await s.base.importarPasta(pastas.entrada)
 })
 
 const consulta = (

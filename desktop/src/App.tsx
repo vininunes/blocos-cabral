@@ -5,14 +5,14 @@ import { Provider as JotaiProvider } from 'jotai'
 import { Toaster } from '@/atomic/base-components/sonner'
 import { TooltipProvider } from '@/atomic/base-components/tooltip-base'
 
-import { Relatorio } from '@/atomic/modules/relatorio'
+import { AppLayout } from '@/app/layout/components/app-layout'
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <JotaiProvider>
         <TooltipProvider delayDuration={300}>
-          <Relatorio />
+          <AppLayout />
           <Toaster position="bottom-right" />
         </TooltipProvider>
       </JotaiProvider>

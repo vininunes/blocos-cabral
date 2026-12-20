@@ -4,10 +4,15 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { Base, guardarEmEntrada } from '../server/relatorio/base'
-import { diasUteis, diasUteisDoMes, feriados } from '../server/relatorio/dias-uteis'
-import { Periodo } from '../server/relatorio/periodo'
-import { calcularProvisao, provisaoDoMes, provisaoNoDia } from '../server/relatorio/provisao'
+import { Base, guardarEmEntrada } from '../server/features/base/base'
+import { notasFaturadas } from '../server/features/faturamento/classificacao'
+import {
+  calcularProvisao,
+  provisaoDoMes,
+  provisaoNoDia,
+} from '../server/features/provisao/provisao'
+import { diasUteis, diasUteisDoMes, feriados } from '../server/nucleo/dias-uteis'
+import { Periodo } from '../server/nucleo/periodo'
 import { ARQS, arquivos, baseCom } from './comum'
 
 const SEMANA = Periodo.de('Semana', '2026-10-16')
@@ -72,7 +77,7 @@ describe('provisão mensal', () => {
     const cliente = maiorClienteDaSemana(b)
     b.salvarProvisoes(cliente, 2026, [{ mes: '2026-10', valor: 42_000 }]) // 2 mil por dia útil
     const r = calcularProvisao(b, SEMANA, b.cobertura()[1])
-    const realCliente = b.notas
+    const realCliente = notasFaturadas(b)
       .filter((n) => n.cnpj === cliente && n.data! >= '2026-10-12' && n.data! <= '2026-10-18')
       .reduce((s, n) => s + n.total_nota, 0)
     expect(r.diasUteis).toBe(4)
@@ -80,7 +85,7 @@ describe('provisão mensal', () => {
     expect(r.realizado).toBeCloseTo(realCliente, 2)
     expect(r.atingido).toBeCloseTo(realCliente / 8_000, 9)
     expect(r.clientesComProvisao).toBe(1)
-    const total = b.notas
+    const total = notasFaturadas(b)
       .filter((n) => n.data! >= '2026-10-12' && n.data! <= '2026-10-18')
       .reduce((s, n) => s + n.total_nota, 0)
     expect(r.realizado + r.realizadoSemProvisao).toBeCloseTo(total, 2)
@@ -154,7 +159,7 @@ describe('provisão mensal', () => {
     const r = calcularProvisao(b, SEMANA, b.cobertura()[1])
     expect(r.provisionado).toBe(0)
     expect(r.atingido).toBeNull()
-    expect(r.realizadoSemProvisao).toBeCloseTo(477_787.51, 2)
+    expect(r.realizadoSemProvisao).toBeCloseTo(477_767.51, 2) // faturamento (vendas) da semana
   })
 
   it('a provisão continua depois de desfazer uma importação', async () => {

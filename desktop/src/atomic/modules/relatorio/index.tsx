@@ -1,66 +1,43 @@
-import { useEffect, useRef } from 'react'
-
 import { useAtom } from 'jotai'
-import { BarChart3, Database, FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/atomic/base-components/button'
 import { Loading } from '@/atomic/base-components/loading'
 
 import { DetailsEmptyState } from '@/atomic/components/empty-state/details-empty-state'
 import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
 
-import { RelatorioAcompanhamento } from '@/atomic/features/relatorio-acompanhamento/components/relatorio-acompanhamento'
-import { RelatorioDetalhamento } from '@/atomic/features/relatorio-detalhamento/components/relatorio-detalhamento'
-import { RelatorioExportacaoMenu } from '@/atomic/features/relatorio-exportacao/components/relatorio-exportacao-menu'
-import { RelatorioFeedback } from '@/atomic/features/relatorio-feedback/components/relatorio-feedback'
-import { RelatorioCoberturaAviso } from '@/atomic/features/relatorio-filtros/components/relatorio-cobertura-aviso'
-import {
-  RelatorioFiltrosAcoes,
-  RelatorioFiltroStatus,
-  RelatorioTipoPeriodo,
-} from '@/atomic/features/relatorio-filtros/components/relatorio-filtros-barra'
-import { RelatorioPeriodoFaixa } from '@/atomic/features/relatorio-filtros/components/relatorio-periodo-faixa'
-import { RelatorioIndicadores } from '@/atomic/features/relatorio-indicadores/components/relatorio-indicadores'
-import { RelatorioPedidos } from '@/atomic/features/relatorio-pedidos/components/relatorio-pedidos'
-import { RelatorioPrecos } from '@/atomic/features/relatorio-precos/components/relatorio-precos'
-import { RelatorioProvisao } from '@/atomic/features/relatorio-provisao/components/relatorio-provisao'
-import { RelatorioRanking } from '@/atomic/features/relatorio-rankings/components/relatorio-ranking'
-import { RelatorioVisaoGeral } from '@/atomic/features/relatorio-visao-geral/components/relatorio-visao-geral'
+import { ImportacaoDialog } from '@/atomic/features/base/components/importacao-dialog'
+import { RankingClientes } from '@/atomic/features/clientes/components/ranking-clientes'
+import { AvisoOperacoesSemClasse } from '@/atomic/features/faturamento/components/aviso-operacoes-sem-classe'
+import { FinanceiroAba } from '@/atomic/features/financeiro/components/financeiro-aba'
+import { PedidosLista } from '@/atomic/features/pedidos/components/pedidos-lista'
+import { RankingProdutos } from '@/atomic/features/produtos/components/ranking-produtos'
+import { ProvisaoAba } from '@/atomic/features/provisao/components/provisao'
+import { RankingVendedores } from '@/atomic/features/vendedores/components/ranking-vendedores'
 
 import {
   useEstadoBaseQuery,
   useRelatorioQuery,
-} from '@/atomic/features/relatorio-consulta/hooks/queries/use-relatorio-queries'
-import { useAvisoMigracao } from '@/atomic/features/relatorio-dados/hooks/use-aviso-migracao'
+} from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
 
-import { relatorioFiltrosAtom } from '@/atomic/features/relatorio-filtros/store/relatorio-filtros-state'
-
-import { Banco } from '@/atomic/modules/banco'
-
-import { DESKTOP_PLATFORM } from '@/config/desktop'
-
-import { RelatorioHeader } from './components/relatorio-header'
+import { RelatorioDetalhamento } from './components/aba-detalhamento'
+import { AbaKpis } from './components/aba-kpis'
+import { RelatorioCoberturaAviso } from './components/barra-periodo/relatorio-cobertura-aviso'
+import {
+  RelatorioFiltrosAcoes,
+  RelatorioFiltroStatus,
+  RelatorioTipoPeriodo,
+} from './components/barra-periodo/relatorio-filtros-barra'
+import { RelatorioPeriodoFaixa } from './components/barra-periodo/relatorio-periodo-faixa'
 import { RELATORIO_TABS, type RelatorioTab } from './constants/relatorio-tabs'
-import { relatorioTabAtom, telaAtom, type Tela } from './store/relatorio-state'
-
-/** Leva o período para o último dia coberto por todas as fontes ao abrir e após cada importação. */
-function useAncoraInicial() {
-  const { data: estado } = useEstadoBaseQuery()
-  const [, setF] = useAtom(relatorioFiltrosAtom)
-  const vista = useRef<string | null>(null)
-  useEffect(() => {
-    if (!estado || estado.vazia || estado.ancoraPadrao === vista.current) return
-    vista.current = estado.ancoraPadrao
-    setF((f) => ({ ...f, ancora: estado.ancoraPadrao }))
-  }, [estado, setF])
-  return estado
-}
+import { relatorioTabAtom } from './store/relatorio-state'
 
 function Conteudo() {
   const { t } = useTranslation()
   const [tab, setTab] = useAtom(relatorioTabAtom)
   const { data: rel, isFetching, isPending } = useRelatorioQuery()
+  const { data: estado } = useEstadoBaseQuery()
 
   if (isPending || !rel) return <Loading text="Calculando o relatório…" className="h-64" />
   return (
@@ -86,90 +63,39 @@ function Conteudo() {
           <RelatorioPeriodoFaixa rel={rel} carregando={isFetching} />
         </div>
         <RelatorioCoberturaAviso rel={rel} />
+        <AvisoOperacoesSemClasse operacoes={estado?.operacoesSemClasse ?? []} />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
-        {tab === 'indicadores' && <RelatorioIndicadores rel={rel} />}
-        {tab === 'visao-geral' && <RelatorioVisaoGeral rel={rel} />}
-        {tab === 'pedidos' && <RelatorioPedidos rel={rel} />}
-        {tab === 'acompanhamento' && <RelatorioAcompanhamento rel={rel} />}
-        {tab === 'vendedores' && <RelatorioRanking rel={rel} ranking="vendedores" />}
-        {tab === 'clientes' && <RelatorioRanking rel={rel} ranking="clientes" />}
-        {tab === 'produtos' && <RelatorioRanking rel={rel} ranking="produtos" />}
-        {tab === 'precos' && <RelatorioPrecos rel={rel} />}
-        {tab === 'cidades' && <RelatorioRanking rel={rel} ranking="cidades" />}
-        {tab === 'provisao' && <RelatorioProvisao rel={rel} />}
+        {tab === 'indicadores' && <AbaKpis rel={rel} />}
+        {tab === 'pedidos' && <PedidosLista rel={rel} />}
+        {tab === 'vendedores' && <RankingVendedores rel={rel} />}
+        {tab === 'clientes' && <RankingClientes rel={rel} />}
+        {tab === 'produtos' && <RankingProdutos rel={rel} />}
+        {tab === 'provisao' && <ProvisaoAba rel={rel} />}
+        {tab === 'financeiro' && <FinanceiroAba rel={rel} />}
         {tab === 'detalhamento' && <RelatorioDetalhamento rel={rel} />}
-        {tab === 'feedback' && <RelatorioFeedback rel={rel} />}
       </div>
     </div>
   )
 }
 
-/** Relatório de Operações: header com a navegação (Relatório | Banco de dados) e a tela aberta. */
+/** Relatório de Operações: barra de período, abas e o conteúdo da aba aberta. */
 export function Relatorio() {
   const { t } = useTranslation()
-  const estado = useAncoraInicial()
-  const [tela, setTela] = useAtom(telaAtom)
-  useAvisoMigracao()
-  const exportar = estado && !estado.vazia && <RelatorioExportacaoMenu />
-  const abasTela = (
-    <PageActionTabs
-      tabs={[
-        {
-          value: 'relatorio',
-          label: t('relatorio.telas.relatorio'),
-          icon: <BarChart3 className="size-3.5" />,
-        },
-        {
-          value: 'banco',
-          label: t('relatorio.telas.banco'),
-          icon: <Database className="size-3.5" />,
-        },
-      ]}
-      value={tela}
-      onValueChange={(v) => setTela(v as Tela)}
-    />
-  )
-
-  return (
-    <div className="flex h-full flex-col">
-      {/* macOS (botões da janela à esquerda): Exportar e abas à direita. Windows/navegador
-          (botões da janela à direita): abas à esquerda, Exportar à direita. */}
-      <RelatorioHeader
-        left={DESKTOP_PLATFORM === 'darwin' ? undefined : abasTela}
-        right={
-          DESKTOP_PLATFORM === 'darwin' ? (
-            <>
-              {exportar}
-              {abasTela}
-            </>
-          ) : (
-            exportar
-          )
-        }
-      />
-      <div className={`min-h-0 flex-1 ${tela === 'banco' ? 'overflow-hidden' : 'overflow-auto'}`}>
-        {tela === 'banco' ? (
-          <Banco />
-        ) : !estado ? (
-          <Loading text="" className="h-64" />
-        ) : estado.vazia ? (
-          <div className="flex h-full flex-col items-center justify-center gap-4">
-            <DetailsEmptyState
-              className="h-auto"
-              icon={<FileSpreadsheet />}
-              title={t('relatorio.vazio.titulo')}
-              description={t('relatorio.vazio.descricao')}
-            />
-            <Button onClick={() => setTela('banco')}>
-              <Database className="size-4" /> {t('relatorio.vazio.irBanco')}
-            </Button>
-          </div>
-        ) : (
-          <Conteudo />
-        )}
+  const { data: estado } = useEstadoBaseQuery()
+  if (!estado) return <Loading text="" className="h-64" />
+  if (estado.vazia)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <DetailsEmptyState
+          className="h-auto"
+          icon={<FileSpreadsheet />}
+          title={t('relatorio.vazio.titulo')}
+          description={t('relatorio.vazio.descricao')}
+        />
+        <ImportacaoDialog rotulo={t('relatorio.vazio.importar')} />
       </div>
-    </div>
-  )
+    )
+  return <Conteudo />
 }

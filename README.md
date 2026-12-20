@@ -1,11 +1,14 @@
 # Relatório de Operações — Blocos Cabral
 
 O relatório agora é um **app instalável (Electron)** em [`desktop/`](desktop/README.md):
-design system próprio, instaladores para Windows e macOS, base em JSON com migração
-automática da `base.xlsx` do antigo painel em Python, PowerPoint e Excel.
+design system próprio, instaladores para Windows e macOS, base em JSON, PowerPoint e Excel.
 
 Fluxo: **Processo de venda → Aprovado → Entregue (pedido) → Faturado (nota fiscal)**, ou **Cancelado**.
-Faturamento = notas emitidas pela data de emissão (igual ao "Evolução do Faturamento" do Bling).
+Faturamento = notas de **venda** pela data de emissão: Venda (5101/5102/6101) + Venda de entrega
+futura (5116, quando o material sai). Ficam fora o simples faturamento (5922, que vira o saldo a
+entregar), as remessas e as devoluções; a classe de cada operação fica em Banco de dados →
+Operações das notas. O total de todas as notas (igual ao "Evolução do Faturamento" do Bling)
+aparece como **Total das notas (Bling)**, para conferência.
 
 ## Instalar
 
@@ -25,3 +28,4 @@ mesmo**; no macOS, no primeiro uso, **Ajustes do Sistema → Privacidade e Segur
 | Orçamentos | Vendas → Propostas comerciais → Exportar CSV | `orcamentos_*.csv` |
 | Vendas | Vendas → Pedidos (situação Atendido) → Exportar CSV | `vendas_*.csv` |
 | Notas fiscais | Relatórios → Notas Fiscais por Operação → PDF | `*.pdf` |
+| Recebimentos e Pagamentos | Finanças → Relatórios → Recebimentos / Pagamentos → mês → PDF (por contato e por conta financeira) | `*.pdf` (o mês vem do relatório) |

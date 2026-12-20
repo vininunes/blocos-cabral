@@ -7,9 +7,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { Base, guardarEmEntrada } from '../server/relatorio/base'
-import * as C from '../server/relatorio/config'
-import { FILTROS, Relatorio, TODOS, type Filtro, type Tabela } from '../server/relatorio/metricas'
+import { Base, guardarEmEntrada } from '../server/features/base/base'
+import { FILTROS, Relatorio, TODOS, type Filtro, type Tabela } from '../server/motor/relatorio'
+import * as C from '../server/nucleo/config'
 import {
   ANO_ANTERIOR,
   ANTERIOR,
@@ -19,8 +19,8 @@ import {
   PERSONALIZADO,
   SEM_COMPARACAO,
   type TipoPeriodo,
-} from '../server/relatorio/periodo'
-import { fmtMoeda, fmtQtd } from '../server/relatorio/utils'
+} from '../server/nucleo/periodo'
+import { fmtMoeda, fmtQtd } from '../server/nucleo/utils'
 import { ARQS, arquivos, ENTRADA } from './comum'
 
 const SEMANA = Periodo.de('Semana', '2026-10-16')
@@ -96,17 +96,31 @@ describe('importação', () => {
     expect(p['25023'].historico).toContain('Rascunho -> Não aprovado')
   })
 
-  it('feedback é preservado na reimportação', async () => {
+  it('base da versão 2 é limpa ao abrir (preços, feedback e operação das notas)', async () => {
     const arq = path.join(tmp(), 'base.json')
     const b = new Base(arq)
     await b.importar(arquivos())
-    b.editarPropostas({ '25010': { motivo: 'Preço', comentario: 'Cliente achou caro' } })
     b.salvar()
+    const v2 = JSON.parse(fs.readFileSync(arq, 'utf-8'))
+    v2.versao = 2
+    v2.precos = [{ produto: 'X', preco: 1 }]
+    v2.arquivos.push({ arquivo: 'relatorio_24_11_2026.csv', tipo: 'precos', linhas: 1, hash: 'h' })
+    v2.propostas[0].motivo = 'Preço'
+    v2.propostas[0].comentario = 'caro'
+    v2.propostas[0].editados = ['motivo']
+    const op = v2.notas[0].operacao
+    v2.notas[0].operacao = `${op} 06/11/26, 13:44 Notas Fiscais por Operação - Bling https://www.bling.com.br/relatorio.notas.fiscais.operacao.php 1/21`
+    fs.writeFileSync(arq, JSON.stringify(v2))
+
     const b2 = new Base(arq)
-    await b2.importar(arquivos(), true)
-    const p = b2.propostas.find((x) => x.proposta === '25010')!
-    expect([p.motivo, p.comentario]).toEqual(['Preço', 'Cliente achou caro'])
-    expect(['Preço', 'Não informado']).toContain(new Relatorio(b2, SEMANA).motivos().linhas[0][0])
+    expect('precos' in b2.t).toBe(false)
+    expect(b2.t.arquivos.map((a) => a.tipo)).not.toContain('precos')
+    expect(b2.propostas[0]).not.toHaveProperty('motivo')
+    expect(b2.propostas[0]).not.toHaveProperty('comentario')
+    expect(b2.propostas[0]).not.toHaveProperty('editados')
+    expect(b2.notas[0].operacao).toBe(op)
+    b2.salvar()
+    expect(JSON.parse(fs.readFileSync(arq, 'utf-8')).versao).toBe(3)
   })
 
   it('identifica o arquivo pelo conteúdo', async () => {
@@ -144,21 +158,32 @@ describe('importação', () => {
 })
 
 describe('relatório', () => {
-  it('faturamento igual ao "Evolução do Faturamento" do Bling', () => {
+  it('total das notas igual ao "Evolução do Faturamento" do Bling; faturamento só de vendas', () => {
     const bling: Record<number, number> = {
       13: 114_852.5,
       14: 111_528.63,
       15: 123_318.92,
       16: 128_087.46,
     }
+    const k = (r: Relatorio) => kpi(r)
     for (const [d, valor] of Object.entries(bling)) {
-      expect(new Relatorio(base, Periodo.de('Dia', `2026-10-${d}`)).kpis()[0].atual).toBeCloseTo(
-        valor,
-        2
-      )
+      const r = new Relatorio(base, Periodo.de('Dia', `2026-10-${d}`))
+      expect(k(r)['Total das notas (Bling)'].atual).toBeCloseTo(valor, 2)
+      // a nota 031083 (15/10, R$ 20) é "Remessa em garantia": fica fora do faturamento
+      expect(k(r)['Faturamento (vendas)'].atual).toBeCloseTo(d === '15' ? valor - 20 : valor, 2)
     }
-    expect(new Relatorio(base, SEMANA).kpis()[0].atual).toBeCloseTo(477_787.51, 2)
-    expect(new Relatorio(base, MES).kpis()[0].atual).toBeCloseTo(1_198_426.87, 2)
+    expect(k(new Relatorio(base, SEMANA))['Total das notas (Bling)'].atual).toBeCloseTo(
+      477_787.51,
+      2
+    )
+    expect(k(new Relatorio(base, SEMANA))['Faturamento (vendas)'].atual).toBeCloseTo(477_767.51, 2)
+    expect(k(new Relatorio(base, MES))['Total das notas (Bling)'].atual).toBeCloseTo(
+      1_198_426.87,
+      2
+    )
+    expect(k(new Relatorio(base, MES))['Faturamento (vendas)'].atual).toBeCloseTo(1_198_406.87, 2)
+    const fora = new Relatorio(base, SEMANA).foraDoFaturamento()
+    expect(fora.linhas.map((l) => [l[0], l[2], l[4]])).toEqual([['031083', 20, 'Outras saídas']])
   })
 
   it('KPIs da semana', () => {
@@ -170,7 +195,9 @@ describe('relatório', () => {
     expect(k['Aguardando nota'].atual).toBeCloseTo(225_010.57, 2) // pedidos da semana sem nota
     expect(k['Vendas aprovadas'].atual).toBeCloseTo(183_148.94, 2)
     expect(k['Propostas canceladas'].atual).toBe(3)
-    expect(k['Carteira em processo'].atual).toBeCloseTo(7_360_546.61, 2)
+    // teto de R$ 1 mi: a proposta de R$ 2.814.251,93 (VIEWCO) vai para os orçamentos grandes
+    expect(k['Carteira em processo'].atual).toBeCloseTo(4_546_294.68, 2)
+    expect(k['Orçamentos grandes em aberto'].atual).toBeCloseTo(2_814_251.93, 2)
   })
 
   it('filtros por status', () => {
@@ -178,7 +205,7 @@ describe('relatório', () => {
       [C.PROCESSO]: 47,
       [C.APROVADO]: 11,
       [C.ENTREGUE]: 64,
-      [C.FATURADO]: 65,
+      [C.FATURADO]: 64, // sem a remessa em garantia
       [C.CANCELADO]: 3,
     }
     for (const [st, n] of Object.entries(esperado)) {
@@ -203,21 +230,22 @@ describe('relatório', () => {
     expect(base.propostas.filter((p) => p.nf === '').every((p) => p.dt_entrega === null)).toBe(true)
   })
 
-  it('abas Pedidos e Feedback obedecem período e status', () => {
+  it('aba Pedidos obedece período e status', () => {
     const ped = (f: Filtro, per = SEMANA) => new Relatorio(base, per, f).pedidosFiltrados().tabela
     expect(ped(TODOS).linhas.length).toBe(90) // feitos na semana
     expect(ped(TODOS, MES).linhas.length).toBe(211)
     expect(ped(C.ENTREGUE).linhas.length).toBe(64)
     expect(col(ped(C.ENTREGUE), 'Entregue').every((x) => x === 'Sim')).toBe(true)
-    expect(new Set(col(ped(C.FATURADO), 'Pedido'))).toEqual(new Set(col(ped(C.ENTREGUE), 'Pedido')))
+    // o pedido 37693 foi entregue com uma nota de remessa em garantia, que não é faturamento
+    const entregues = new Set(col(ped(C.ENTREGUE), 'Pedido'))
+    entregues.delete('37693')
+    expect(new Set(col(ped(C.FATURADO), 'Pedido'))).toEqual(entregues)
     expect(ped(C.CANCELADO).linhas.length).toBe(0)
     expect(ped(C.PROCESSO).linhas.length).toBe(0)
     const pedidosDePropostas = new Set(base.propostas.map((p) => p.pedido))
     expect(col(ped(C.APROVADO), 'Pedido').every((p) => pedidosDePropostas.has(p as string))).toBe(
       true
     )
-    expect(new Relatorio(base, SEMANA, C.CANCELADO).propostasFiltradas().length).toBe(3)
-    expect(new Relatorio(base, SEMANA, C.PROCESSO).propostasFiltradas().length).toBe(47)
     // abas de ranking usam o conjunto do status no período
     for (const f of FILTROS.slice(1)) {
       const r = new Relatorio(base, SEMANA, f)
@@ -297,9 +325,9 @@ describe('períodos', () => {
     const r = new Relatorio(base, a, TODOS, b, MESMA_DATA)
     expect(r.coberturaB).toBe('total')
     const k = kpi(r)
-    const f = k['Faturamento (notas)']
+    const f = k['Faturamento (vendas)']
     // semana até sexta 16/10: faturamento da semana inteira (não há notas no fim de semana)
-    expect(f.atual).toBeCloseTo(477_787.51, 2)
+    expect(f.atual).toBeCloseTo(477_767.51, 2)
     // diferença = A - B; variação = A / B - 1
     expect(f.delta).toBeCloseTo(f.atual - f.anterior!, 6)
     expect(f.delta!).toBeLessThan(0)

@@ -1,4 +1,4 @@
-// Testes do motor do relatório (server/relatorio), em Node.
+// Testes do motor do relatório (server/), em Node.
 //
 // A maior parte usa os exports reais do Bling (../entrada) e o gabarito congelado
 // (tests/golden). Esses arquivos têm dados de clientes e não vão para o repositório: sem eles,
@@ -15,7 +15,6 @@ const COM_DADOS = [
   'tests/paridade.test.ts',
   'tests/relatorio.test.ts',
   'tests/exportacao.test.ts',
-  'tests/migracao.test.ts',
   'tests/banco.test.ts',
   'tests/provisao.test.ts',
 ]

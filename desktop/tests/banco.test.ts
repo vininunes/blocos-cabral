@@ -4,8 +4,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { Base, chaveCliente, guardarEmEntrada } from '../server/relatorio/base'
-import { indicadoresClientes } from '../server/relatorio/clientes'
+import { Base, chaveCliente, guardarEmEntrada } from '../server/features/base/base'
+import { indicadoresClientes } from '../server/features/clientes/clientes'
+import { notasFaturadas } from '../server/features/faturamento/classificacao'
 import { ARQS, arquivos, baseCom } from './comum'
 
 const csv = (linhas: string[][]) =>
@@ -22,10 +23,10 @@ describe('tabela Clientes', () => {
     for (const n of b.notas) expect(chaves.has(chaveCliente(n.cnpj, n.cliente))).toBe(true)
   })
 
-  it('faturamento por cliente fecha com o total das notas e a curva ABC segue 80/95%', async () => {
+  it('faturamento por cliente fecha com o faturamento (vendas) e a curva ABC segue 80/95%', async () => {
     const { b } = await baseCom()
     const { clientes, resumo } = indicadoresClientes(b)
-    const total = b.notas.reduce((s, n) => s + n.total_nota, 0)
+    const total = notasFaturadas(b).reduce((s, n) => s + n.total_nota, 0)
     expect(clientes.reduce((s, c) => s + c.faturamento, 0)).toBeCloseTo(total, 2)
     expect(resumo.total).toBeCloseTo(total, 2)
     expect(resumo.A.faturamento + resumo.B.faturamento + resumo.C.faturamento).toBeCloseTo(total, 2)
@@ -205,8 +206,8 @@ describe('desfazer importação', () => {
   const resumo = (b: Base) =>
     JSON.stringify({
       p: b.propostas.map(
-        ({ primeira_importacao, ultima_atualizacao, editados, ...r }) => (
-          void primeira_importacao, void ultima_atualizacao, void editados, r
+        ({ primeira_importacao, ultima_atualizacao, ...r }) => (
+          void primeira_importacao, void ultima_atualizacao, r
         )
       ),
       i: b.pedidos,
@@ -214,26 +215,15 @@ describe('desfazer importação', () => {
       it: b.itensPropostas,
     })
 
-  it('dá a mesma base que nunca ter importado o arquivo, mantendo o feedback', async () => {
+  it('dá a mesma base que nunca ter importado o arquivo', async () => {
     const { b, pasta } = await baseComEntrada(ARQS)
-    b.editarPropostas({
-      '25010': { motivo: 'Preço', comentario: 'caro' },
-      '25013': { pedido: '99999' },
-    })
     const notas = b.t.arquivos.find((a) => a.arquivo === ARQS[2])!
     const r = await b.desfazerImportacao(notas.hash, pasta)
     expect(r).toMatchObject({ removido: ARQS[2], notas: 0 })
     expect(b.t.arquivos.map((a) => a.arquivo)).toEqual(ARQS.slice(0, 2))
 
     const sem = (await baseComEntrada(ARQS.slice(0, 2))).b
-    sem.editarPropostas({
-      '25010': { motivo: 'Preço', comentario: 'caro' },
-      '25013': { pedido: '99999' },
-    })
     expect(resumo(b)).toBe(resumo(sem))
-    const p = b.propostas.find((x) => x.proposta === '25013')!
-    expect(p.pedido).toBe('99999') // correção manual mantida
-    expect(b.propostas.find((x) => x.proposta === '25010')?.motivo).toBe('Preço')
   })
 
   it('não desfaz quando falta o arquivo em entrada/', async () => {

@@ -5,22 +5,27 @@
 //   GET  /api/base                  cobertura da base, fontes e última importação
 //   POST /api/relatorio             relatório do período/comparação/status (ConsultaRelatorio)
 //   POST /api/importacao            importa arquivos enviados (base64) e grava cópia em entrada/
-//   POST /api/importacao/pasta      importa os arquivos novos de entrada/
 //   POST /api/importacao/verificar  { nome, conteudo } -> tipo identificado e nome com que já foi importado
-//   PUT  /api/feedback              grava motivo/comentário/datas/pedido editados
 //   POST /api/exportar/ppt|excel    gera o PowerPoint/Excel do relatório em saida/ (ConsultaRelatorio)
 //   POST /api/exportar/carteira     carteira em processo (clientes e propostas) em .xlsx
 //   POST /api/exportar/tabela       uma tabela do Banco de dados (linhas da tela) em .xlsx
 //   POST /api/exportar/base         exporta a base inteira em .xlsx para saida/
+//   POST /api/exportar/backup       backup (.zip: base.json + entrada/) para levar a outro computador
+//   POST /api/backup/restaurar      { conteudo } troca a base pela do backup (admin)
+//   GET  /api/admin                 modo admin ativo?   POST /api/admin/entrar { codigo } · /sair
 //   GET  /api/banco                 cobertura dia a dia por fonte e tamanho das tabelas
 //   GET  /api/banco/tabela/:nome    conteúdo de uma tabela (propostas, itensPropostas, pedidos, notas, arquivos)
 //   GET  /api/banco/clientes        clientes com indicadores e a curva ABC
 //   PUT  /api/banco/clientes        grava grupo/segmento/situação/observações
+//   GET  /api/banco/operacoes       operações das notas com a classe (faturamento ou fora)
+//   GET  /api/banco/contatos-financeiros  contatos dos relatórios financeiros com o tipo
+//   PUT  /api/banco/contatos-financeiros  tipo de um contato definido pela equipe
+//   PUT  /api/banco/operacoes       classe de uma operação definida pela equipe
 //   DELETE /api/banco/arquivos/:hash desfaz a importação de um arquivo (refaz a base sem ele)
 //   GET  /api/banco/provisoes/:cliente  provisão do cliente (total R$ por mês)
 //   PUT  /api/banco/provisoes/:cliente  troca os 12 meses de um ano da provisão do cliente
 //   POST /api/banco/provisoes-lote      meses preenchidos da provisão para vários clientes
-//   GET  /api/precos?retrato=&de=&ate=  preços praticados (retrato escolhido ou o do período)
+//   GET  /api/acompanhamento            posição atual: dados até por fonte, a entregar, carteira, financeiro do mês
 //   GET  /api/projecao                  quadro de projeção (mês atual e seguinte, metas, valor total)
 //   PUT  /api/projecao/metas            metas de vendas de um mês
 //   PUT  /api/projecao/valor-total      valor total do pedido de um cliente
@@ -35,18 +40,32 @@ import path from 'node:path'
 import type {
   ConsultaRelatorio,
   PedidoClientes,
+  PedidoContatoFinanceiro,
   PedidoExportarTabela,
-  PedidoFeedback,
   PedidoImportacao,
   PedidoMetas,
   PedidoProvisaoLote,
   PedidoProvisoes,
+  PedidoRegraOperacao,
   PedidoValorTotal,
   TabelaBanco,
-} from './relatorio/api-tipos'
-import { criarServico } from './relatorio/servico'
+} from './api/api-tipos'
+import { criarServico } from './api/servico'
+import { codigoAdminConfere } from './nucleo/admin'
 
 export const RELATORIO_ACCESS_COOKIE = 'rbc_access'
+
+/** Gravações da equipe: só no modo admin (além de PUT provisões/:cliente e DELETE arquivos). */
+const ROTAS_ADMIN = new Set([
+  'PUT /api/banco/operacoes',
+  'PUT /api/banco/contatos-financeiros',
+  'PUT /api/banco/clientes',
+  'POST /api/banco/provisoes-lote',
+  'PUT /api/projecao/metas',
+  'PUT /api/projecao/valor-total',
+  'POST /api/exportar/tabela',
+  'POST /api/backup/restaurar',
+])
 
 export type RelatorioApiOptions = {
   /** Pasta com entrada/ (exports do Bling), dados/ (base) e saida/ (PPT/Excel). */
@@ -54,8 +73,6 @@ export type RelatorioApiOptions = {
   /** App instalado: exige o cookie de sessão definido pelo Electron. */
   accessToken?: string
   version?: string
-  /** base.xlsx do app antigo (Python): a 1ª que existir é migrada quando ainda não há base.json. */
-  basesAntigas?: string[]
   /** Abre um arquivo (ou mostra na pasta). No Electron: shell; no `yarn dev`: comando do sistema. */
   abrirArquivo?: (caminho: string, mostrarNaPasta: boolean) => void
 }
@@ -87,8 +104,8 @@ export function dataDirs(dataRoot: string) {
 export function createRelatorioApi(options: RelatorioApiOptions) {
   const dirs = dataDirs(options.dataRoot)
   for (const dir of Object.values(dirs)) fs.mkdirSync(dir, { recursive: true })
-  const servico = criarServico(dirs, { basesAntigas: options.basesAntigas })
-  // importação/feedback alteram a base: uma de cada vez
+  const servico = criarServico(dirs)
+  // importação e gravações alteram a base: uma de cada vez
   let trabalho: string | null = null
   async function exclusivo<T>(nome: string, fn: () => Promise<T> | T): Promise<T> {
     if (trabalho) throw new HttpError(409, `Aguarde: ${trabalho.toLowerCase()} em andamento.`)
@@ -102,9 +119,49 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
   const json = async <T>(req: IncomingMessage) =>
     JSON.parse((await readBody(req)).toString('utf-8') || '{}') as T
 
+  // modo admin desta sessão do app (liberado pelo código; volta a travar ao fechar o app)
+  let admin = false
+  function exigeAdmin(rota: string) {
+    const ehAdmin =
+      ROTAS_ADMIN.has(rota) ||
+      /^PUT \/api\/banco\/provisoes\//.test(rota) ||
+      /^DELETE \/api\/banco\/arquivos\//.test(rota)
+    if (ehAdmin && !admin) throw new HttpError(403, 'Disponível só no modo admin.')
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse, url: URL) {
     const rota = `${req.method} ${url.pathname}`
+    exigeAdmin(rota)
     switch (rota) {
+      case 'GET /api/banco/conferencia-cfop':
+        return sendJson(res, 200, servico.conferenciaCfop())
+      case 'GET /api/exportar/secoes':
+        return sendJson(res, 200, servico.secoesExportacao())
+      case 'GET /api/admin':
+        return sendJson(res, 200, { ativo: admin })
+      case 'POST /api/admin/entrar': {
+        const { codigo } = await json<{ codigo?: string }>(req)
+        if (!codigoAdminConfere(codigo)) throw new HttpError(403, 'Código de admin incorreto.')
+        admin = true
+        return sendJson(res, 200, { ativo: true })
+      }
+      case 'POST /api/admin/sair':
+        admin = false
+        return sendJson(res, 200, { ativo: false })
+      case 'POST /api/exportar/backup':
+        return sendJson(
+          res,
+          200,
+          await exclusivo('Geração do backup', () => servico.exportarBackup())
+        )
+      case 'POST /api/backup/restaurar': {
+        const { conteudo } = await json<{ conteudo?: string }>(req)
+        return sendJson(
+          res,
+          200,
+          await exclusivo('Restauração do backup', () => servico.restaurarBackup(conteudo ?? ''))
+        )
+      }
       case 'GET /api/health':
         return sendJson(res, 200, {
           ok: true,
@@ -120,23 +177,13 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
         const pedido = await json<PedidoImportacao>(req)
         return sendJson(res, 200, await exclusivo('Importação', () => servico.importar(pedido)))
       }
-      case 'POST /api/importacao/pasta':
-        return sendJson(res, 200, await exclusivo('Importação', () => servico.importarPasta()))
       case 'POST /api/importacao/verificar': {
         const { nome, conteudo } = await json<{ nome: string; conteudo: string }>(req)
-        return sendJson(res, 200, servico.verificarArquivo(nome ?? '', conteudo))
-      }
-      case 'PUT /api/feedback': {
-        const pedido = await json<PedidoFeedback>(req)
-        return sendJson(
-          res,
-          200,
-          await exclusivo('Gravação do feedback', () => servico.salvarFeedback(pedido))
-        )
+        return sendJson(res, 200, await servico.verificarArquivo(nome ?? '', conteudo))
       }
       case 'POST /api/exportar/ppt':
       case 'POST /api/exportar/excel': {
-        const consulta = await json<ConsultaRelatorio>(req)
+        const consulta = await json<ConsultaRelatorio & { secoes?: string[] }>(req)
         const tipo = url.pathname.endsWith('ppt') ? 'ppt' : 'excel'
         return sendJson(
           res,
@@ -148,6 +195,26 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
         return sendJson(res, 200, servico.estadoBanco())
       case 'GET /api/banco/clientes':
         return sendJson(res, 200, servico.clientes())
+      case 'GET /api/banco/contatos-financeiros':
+        return sendJson(res, 200, servico.contatosFinanceiros())
+      case 'PUT /api/banco/contatos-financeiros': {
+        const pedido = await json<PedidoContatoFinanceiro>(req)
+        return sendJson(
+          res,
+          200,
+          await exclusivo('Gravação do contato', () => servico.salvarContatoFinanceiro(pedido))
+        )
+      }
+      case 'GET /api/banco/operacoes':
+        return sendJson(res, 200, servico.operacoes())
+      case 'PUT /api/banco/operacoes': {
+        const pedido = await json<PedidoRegraOperacao>(req)
+        return sendJson(
+          res,
+          200,
+          await exclusivo('Gravação da classificação', () => servico.salvarRegraOperacao(pedido))
+        )
+      }
       case 'PUT /api/banco/clientes': {
         const pedido = await json<PedidoClientes>(req)
         await exclusivo('Gravação dos clientes', () => servico.salvarClientes(pedido))
@@ -161,16 +228,8 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
           await exclusivo('Gravação da provisão', () => servico.lancarProvisaoEmLote(pedido))
         )
       }
-      case 'GET /api/precos':
-        return sendJson(
-          res,
-          200,
-          servico.precos({
-            retrato: url.searchParams.get('retrato'),
-            de: url.searchParams.get('de'),
-            ate: url.searchParams.get('ate'),
-          })
-        )
+      case 'GET /api/acompanhamento':
+        return sendJson(res, 200, servico.posicao())
       case 'GET /api/projecao':
         return sendJson(res, 200, servico.projecao())
       case 'PUT /api/projecao/metas': {
@@ -278,7 +337,6 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
       return true
     }
     try {
-      await servico.pronto // migração da base antiga no primeiro uso
       await route(req, res, url)
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500
@@ -292,9 +350,13 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
     handle,
     /** Trabalho em andamento que não deve ser interrompido ao fechar (null = nenhum). */
     busy: (): string | null => trabalho,
-    /** Menu Dados → Importar base do app antigo. */
-    migrar: (caminhoXlsx: string) =>
-      exclusivo('Migração da base', () => servico.migrar(caminhoXlsx)),
+    /** Teste sem interação (RELATORIO_SMOKE_IMPORT): importa os arquivos de entrada/ de uma vez. */
+    importarPasta: () =>
+      exclusivo('Importação', async () => {
+        const r = await servico.base.importarPasta(dirs.entrada)
+        servico.base.salvar()
+        return r
+      }),
     shutdown: () => {},
   }
 }
@@ -304,10 +366,7 @@ export function relatorioApi({ dataRoot }: { dataRoot: string }): Plugin {
   return {
     name: 'relatorio-api',
     configureServer(server) {
-      const api = createRelatorioApi({
-        dataRoot,
-        basesAntigas: [path.join(dataRoot, 'dados', 'base.xlsx')],
-      })
+      const api = createRelatorioApi({ dataRoot })
       server.middlewares.use(async (req, res, next) => {
         if (!(await api.handle(req, res))) next()
       })

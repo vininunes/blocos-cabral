@@ -1,9 +1,9 @@
 /** Testes que não dependem dos dados reais: datas, períodos, dias úteis e formatação. */
 import { describe, expect, it } from 'vitest'
 
-import { diasUteis, feriados } from '../server/relatorio/dias-uteis'
-import { comparacao, MESMA_DATA, Periodo } from '../server/relatorio/periodo'
-import { fmtMoeda, fmtQtd, numBr } from '../server/relatorio/utils'
+import { diasUteis, feriados } from '../server/nucleo/dias-uteis'
+import { comparacao, MESMA_DATA, Periodo } from '../server/nucleo/periodo'
+import { fmtMoeda, fmtQtd, numBr } from '../server/nucleo/utils'
 
 describe('sem dados reais', () => {
   it('dias úteis e feriados nacionais', () => {

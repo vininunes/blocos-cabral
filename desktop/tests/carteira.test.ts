@@ -5,11 +5,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { guardarEmEntrada } from '../server/relatorio/base'
-import { addDias } from '../server/relatorio/datas'
-import { Relatorio } from '../server/relatorio/metricas'
-import { Periodo } from '../server/relatorio/periodo'
-import { criarServico } from '../server/relatorio/servico'
+import { criarServico } from '../server/api/servico'
+import { guardarEmEntrada } from '../server/features/base/base'
+import { Relatorio } from '../server/motor/relatorio'
+import { addDias } from '../server/nucleo/datas'
+import { Periodo } from '../server/nucleo/periodo'
 import { arquivos, baseCom } from './comum'
 
 describe('carteira em processo', () => {
@@ -40,7 +40,9 @@ describe('carteira em processo', () => {
     const t = r.carteiraPorCliente()
     const j = t.colunas.indexOf('Valor em aberto')
     const total = t.linhas.reduce((s, l) => s + Number(l[j]), 0)
-    expect(total).toBeCloseTo(r.kpis().find((k) => k.nome === 'Carteira em processo')!.atual, 2)
+    // a exportação traz a carteira inteira: KPI até o teto + orçamentos grandes
+    const kpi = (n: string) => r.kpis().find((k) => k.nome === n)!.atual
+    expect(total).toBeCloseTo(kpi('Carteira em processo') + kpi('Orçamentos grandes em aberto'), 2)
     const valores = t.linhas.map((l) => Number(l[j]))
     expect(valores).toEqual([...valores].sort((x, y) => y - x))
     const q = t.colunas.indexOf('Propostas')
@@ -57,9 +59,8 @@ describe('carteira em processo', () => {
       saida: path.join(raiz, 'saida'),
     }
     const s = criarServico(pastas)
-    await s.pronto
     for (const a of arquivos()) guardarEmEntrada(pastas.entrada, a.nome, a.conteudo)
-    await s.importarPasta()
+    await s.base.importarPasta(pastas.entrada)
     const r = await s.exportarCarteira({
       tipo: 'Mês',
       ancora: '2026-10-16',

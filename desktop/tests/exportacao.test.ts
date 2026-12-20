@@ -3,11 +3,11 @@ import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import type { Base } from '../server/relatorio/base'
-import { FILTROS, Relatorio } from '../server/relatorio/metricas'
-import { comparacao, MESMA_DATA, Periodo, SEM_COMPARACAO } from '../server/relatorio/periodo'
-import { excelRelatorio, exportarBase } from '../server/relatorio/planilha'
-import { gerarPpt, nomeArquivo } from '../server/relatorio/ppt'
+import { excelRelatorio, exportarBase } from '../server/exportacao/planilha'
+import { gerarPpt, nomeArquivo } from '../server/exportacao/ppt'
+import type { Base } from '../server/features/base/base'
+import { FILTROS, Relatorio } from '../server/motor/relatorio'
+import { comparacao, MESMA_DATA, Periodo, SEM_COMPARACAO } from '../server/nucleo/periodo'
 import { baseCom } from './comum'
 
 const SEMANA = Periodo.de('Semana', '2026-10-16')
@@ -50,7 +50,7 @@ describe('PowerPoint e Excel', () => {
     const slides = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
     // + 1 slide de provisão no completo e no Faturado ("sem provisão" na base de teste)
     // + 1 slide de acompanhamento de pedidos no completo e no Entregue
-    expect(slides.length).toBe(f === 'Todos' ? 16 : f === 'Faturado' || f === 'Entregue' ? 12 : 11)
+    expect(slides.length).toBe(f === 'Todos' ? 15 : f === 'Faturado' || f === 'Entregue' ? 11 : 10)
     await conferirExcel(r)
   })
 
@@ -109,7 +109,7 @@ describe('PowerPoint e Excel', () => {
 })
 
 describe('base exportada em .xlsx', () => {
-  it('tem as seis abas com todos os registros e o motivo como lista', async () => {
+  it('tem as sete abas com todos os registros', async () => {
     const wb = new ExcelJS.Workbook()
     await wb.xlsx.load((await exportarBase(base)) as unknown as ArrayBuffer)
     expect(wb.worksheets.map((w) => w.name)).toEqual([
@@ -118,14 +118,26 @@ describe('base exportada em .xlsx', () => {
       'Notas',
       'ItensPropostas',
       'Arquivos',
-      'Precos',
+      'Financeiro',
+      'ProdutosCfop',
     ])
-    expect(wb.getWorksheet('Propostas')!.actualRowCount).toBe(base.propostas.length + 1) // a lista do motivo vai 500 linhas além
+    expect(wb.getWorksheet('Propostas')!.rowCount).toBe(base.propostas.length + 1)
     expect(wb.getWorksheet('Pedidos')!.rowCount).toBe(base.pedidos.length + 1)
     expect(wb.getWorksheet('Notas')!.rowCount).toBe(base.notas.length + 1)
     const p = wb.getWorksheet('Propostas')!
     expect(p.getCell(1, 1).value).toBe('Proposta')
-    expect(p.getCell(2, 17).dataValidation?.type).toBe('list')
     expect(p.getCell(2, 2).value).toBeInstanceOf(Date)
+  })
+})
+
+describe('montador', () => {
+  it('só entram as seções escolhidas', async () => {
+    const r = new Relatorio(base, SEMANA, 'Todos')
+    const zip = await JSZip.loadAsync(await gerarPpt(r, null, ['resumo', 'vendedores']))
+    const slides = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    expect(slides.length).toBe(3) // capa + resumo + vendedores
+    const textos = await Promise.all(slides.map((n) => zip.file(n)!.async('string')))
+    expect(textos.some((t) => t.includes('Vendedores'))).toBe(true)
+    expect(textos.some((t) => t.includes('Funil de propostas'))).toBe(false)
   })
 })

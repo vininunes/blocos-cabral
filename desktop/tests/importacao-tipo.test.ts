@@ -1,8 +1,8 @@
 /** Identificação do tipo do arquivo pelo conteúdo (importação em lote). Não precisa de dados reais. */
 import { describe, expect, it } from 'vitest'
 
-import { Base } from '../server/relatorio/base'
-import { detectarTipo } from '../server/relatorio/leitores'
+import { Base } from '../server/features/base/base'
+import { detectarTipo } from '../server/features/base/tipo-arquivo'
 
 const texto = (s: string) => new TextEncoder().encode(s)
 
@@ -14,26 +14,26 @@ const CONTATOS =
   'Código,Nome,Fantasia,CNPJ / CPF,Cidade,UF\n1,Fulano Ltda,Fulano,12.345.678/0001-90,Curitiba,PR\n'
 
 describe('detectarTipo', () => {
-  it('reconhece vendas, orçamentos e contatos pelas colunas, mesmo com nome qualquer', () => {
-    expect(detectarTipo('export (1).csv', texto(VENDAS))).toBe('vendas')
-    expect(detectarTipo('planilha.csv', texto(ORCAMENTOS))).toBe('orcamentos')
-    expect(detectarTipo('clientes-novos.csv', texto(CONTATOS))).toBe('contatos')
+  it('reconhece vendas, orçamentos e contatos pelas colunas, mesmo com nome qualquer', async () => {
+    expect(await detectarTipo('export (1).csv', texto(VENDAS))).toBe('vendas')
+    expect(await detectarTipo('planilha.csv', texto(ORCAMENTOS))).toBe('orcamentos')
+    expect(await detectarTipo('clientes-novos.csv', texto(CONTATOS))).toBe('contatos')
   })
 
-  it('o conteúdo vale mais que o nome', () => {
-    expect(detectarTipo('vendas_2026.csv', texto(ORCAMENTOS))).toBe('orcamentos')
-    expect(detectarTipo('orcamentos_2026.csv', texto(VENDAS))).toBe('vendas')
+  it('o conteúdo vale mais que o nome', async () => {
+    expect(await detectarTipo('vendas_2026.csv', texto(ORCAMENTOS))).toBe('orcamentos')
+    expect(await detectarTipo('orcamentos_2026.csv', texto(VENDAS))).toBe('vendas')
   })
 
-  it('PDF (pelos bytes iniciais) é notas', () => {
-    expect(detectarTipo('relatorio.bin', texto('%PDF-1.7\n...'))).toBe('notas')
+  it('PDF (pelos bytes iniciais) é notas', async () => {
+    expect(await detectarTipo('relatorio.bin', texto('%PDF-1.7\n...'))).toBe('notas')
   })
 
-  it('CSV desconhecido: usa o nome; sem nome conhecido, não reconhece', () => {
+  it('CSV desconhecido: usa o nome; sem nome conhecido, não reconhece', async () => {
     const outro = texto('Coluna A;Coluna B\n1;2\n')
-    expect(detectarTipo('dados.csv', outro)).toBe('')
-    expect(detectarTipo('vendas_2026.csv', outro)).toBe('vendas')
-    expect(detectarTipo('vazio.csv', texto(''))).toBe('')
+    expect(await detectarTipo('dados.csv', outro)).toBe('')
+    expect(await detectarTipo('vendas_2026.csv', outro)).toBe('vendas')
+    expect(await detectarTipo('vazio.csv', texto(''))).toBe('')
   })
 })
 

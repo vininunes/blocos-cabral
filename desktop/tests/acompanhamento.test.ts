@@ -3,13 +3,16 @@ import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 
-import { calcularAcompanhamento, tabelasAcompanhamento } from '../server/relatorio/acompanhamento'
-import { Base } from '../server/relatorio/base'
-import { Relatorio } from '../server/relatorio/metricas'
-import { Periodo } from '../server/relatorio/periodo'
-import { excelRelatorio } from '../server/relatorio/planilha'
-import { gerarPpt } from '../server/relatorio/ppt'
-import type { ItemPedido, Nota, Proposta } from '../server/relatorio/tipos'
+import { excelRelatorio } from '../server/exportacao/planilha'
+import { gerarPpt } from '../server/exportacao/ppt'
+import { Base } from '../server/features/base/base'
+import {
+  calcularAcompanhamento,
+  tabelasAcompanhamento,
+} from '../server/features/pedidos/acompanhamento'
+import { Relatorio } from '../server/motor/relatorio'
+import { Periodo } from '../server/nucleo/periodo'
+import type { ItemPedido, Nota, Proposta } from '../server/nucleo/tipos'
 import { baseCom } from './comum'
 
 const CNPJ = '11111111000111'
@@ -71,6 +74,33 @@ function baseTeste() {
 }
 
 describe('acompanhamento de pedidos', () => {
+  it('simples faturamento (5922) não é entrega: só as remessas (5116) dão baixa no contrato', () => {
+    const b = new Base()
+    b.t.pedidos = [
+      item('500', '2026-09-01', 'C', 100, 10), // contrato da entrega futura
+      item('501', '2026-09-02', 'C', 100, 10), // pedido do simples faturamento
+      item('502', '2026-09-10', 'C', 30, 10), // remessa
+    ]
+    b.t.notas = [
+      {
+        ...nota('10', '501', '2026-09-02'),
+        operacao: 'SIMPLES FATURAMENTO DE UMA VENDA PARA ENTREGA FUTURA',
+      },
+      {
+        ...nota('11', '502', '2026-09-10'),
+        operacao: 'VENDA DE PROD. DO ESTAB. ORIGINADA ENCOMENDA P/ ENT. FUTURA',
+      },
+    ]
+    b.t.propostas = [proposta('P5', '500')]
+    const r = calcularAcompanhamento(b, '2026-12-31')
+    expect(r.pedidos.map((p) => p.pedido)).toEqual(['500'])
+    expect(r.pedidos[0]).toMatchObject({ entregue: 300, restante: 700, situacao: 'Parcial' })
+    expect(r.pedidos[0].entregas.map((e) => e.nf)).toEqual(['11'])
+    // Entregue (pedidos): o pedido do simples faturamento não conta como entregue
+    const rel = new Relatorio(b, Periodo.de('Mês', '2026-09-15'))
+    expect(rel.conjunto('Entregue').map((x) => x.chave)).toEqual(['502'])
+  })
+
   it('baixa no pedido em aberto mais antigo do mesmo cliente e produto', () => {
     const r = calcularAcompanhamento(baseTeste(), '2026-12-31')
     expect(r.pedidos.map((p) => p.pedido).sort()).toEqual(['100', '200'])

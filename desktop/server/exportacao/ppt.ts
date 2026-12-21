@@ -838,7 +838,7 @@ class Deck {
     }
     if (this.inclui('produtos')) {
       s = this.slide('Top 10 produtos (faturamento)')
-      this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
+      this.ranking(s, r.produtos(), 'Produto', ['Un'], [330, 70])
       this.texto(
         s,
         'Itens dos pedidos que já têm nota fiscal no período.',
@@ -1001,7 +1001,7 @@ class Deck {
     }
     if (this.inclui('produtos')) {
       s = this.slide('Top 10 produtos')
-      this.ranking(s, r.produtos(), 'Produto', ['Un'], [360, 40])
+      this.ranking(s, r.produtos(), 'Produto', ['Un'], [330, 70])
     }
     if (st === C.FATURADO) {
       if (this.inclui('provisao')) this.provisao() // provisão é comparada com o faturamento
@@ -1375,20 +1375,31 @@ class Deck {
     const coresCelulas = abc?.cores
     if (!this.rel.compara) {
       const cols = [chave, ...ext, ...base.colunas.filter((c) => c !== chave && !ext.includes(c))]
-      const larg = chave === 'Cliente' ? [380, 50, 190, 70, 150] : [480, 60, 120, 150]
-      this.tabela(s, selecionar(base, cols), { Qtd: 'i', Quantidade: 'i', Valor: 'm' }, larg, {
+      const larg = chave === 'Cliente' ? [380, 50, 190, 70, 150] : [360, 80, 110, 140, 120]
+      this.tabela(s, selecionar(base, cols), { Qtd: 'i', Quantidade: 'i', Valor: 'm', 'Preço médio': 'm' }, larg, {
         coresCelulas,
       })
       return
     }
-    const cols = [chave, ...ext, 'Valor', 'Valor anterior', 'Diferença', 'Variação']
-    const larg = abc ? [larguras[0] - 30, 45, ...larguras.slice(1)] : larguras
-    const resto = (SW - 2 * M - larg.reduce((a, b) => a + b, 0)) / 4
+    // produtos: preço médio (do período A) ao lado do valor
+    const pm = base.colunas.includes('Preço médio')
+    const cols = [
+      chave,
+      ...ext,
+      'Valor',
+      ...(pm ? ['Preço médio'] : []),
+      'Valor anterior',
+      'Diferença',
+      'Variação',
+    ]
+    const larg0 = pm ? [larguras[0] - 70, ...larguras.slice(1)] : larguras
+    const larg = abc ? [larg0[0] - 30, 45, ...larg0.slice(1)] : larg0
+    const resto = (SW - 2 * M - larg.reduce((a, b) => a + b, 0)) / (pm ? 5 : 4)
     this.tabela(
       s,
       selecionar(base, cols),
-      { Valor: 'm', 'Valor anterior': 'm', Diferença: 'dm', Variação: 'v' },
-      [...larg, resto * 1.1, resto * 1.1, resto * 1.05, resto * 0.75],
+      { Valor: 'm', 'Preço médio': 'm', 'Valor anterior': 'm', Diferença: 'dm', Variação: 'v' },
+      [...larg, resto * 1.1, ...(pm ? [resto] : []), resto * 1.1, resto * 1.05, resto * 0.75],
       { tam: 10, coresCelulas }
     )
   }

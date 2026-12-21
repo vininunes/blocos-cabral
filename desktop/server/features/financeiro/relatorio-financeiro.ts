@@ -9,8 +9,9 @@
  * material sair; o faturamento conta nas remessas 5116).
  */
 import type { Tabela } from '../../motor/relatorio'
+import { dia, difDias } from '../../nucleo/datas'
 import type { Periodo } from '../../nucleo/periodo'
-import type { TipoContatoFinanceiro } from '../../nucleo/tipos'
+import type { LancamentoDetalhado, Nota, TipoContatoFinanceiro } from '../../nucleo/tipos'
 import type { Base } from '../base/base'
 import { classificador, notasFaturadas } from '../faturamento/classificacao'
 import { classificadorContatos, nomeComparavel, ROTULO_TIPO_CONTATO } from './contatos'
@@ -61,6 +62,11 @@ export type TotaisFinanceiro = {
   saldo: number
   recebidoPorTipo: Partial<Record<TipoContatoFinanceiro, number>>
   pagoPorTipo: Partial<Record<TipoContatoFinanceiro, number>>
+  /**
+   * Prazo médio de recebimento (dias da emissão da nota ao recebimento, ponderado pelo valor):
+   * só os recebimentos detalhados cuja origem é uma nota da base. null sem esses recebimentos.
+   */
+  prazoMedio: number | null
 }
 
 export type ResultadoFinanceiro = {
@@ -76,6 +82,16 @@ export type ResultadoFinanceiro = {
   fornecedores: Tabela
   mensal: Tabela
   conciliacao: Tabela
+  /** Meses do período com o relatório detalhado de recebimentos / de pagamentos. */
+  detalhado: { recebimentos: string[]; pagamentos: string[] }
+  /** Só com o detalhado: recebido e pago por categoria do Bling. */
+  porCategoria: Tabela
+  /** Só com o detalhado: um lançamento por linha. */
+  lancamentos: Tabela
+  /** Recebimentos detalhados ligados às notas pela origem (NF): conciliação por nota. */
+  porNota: Tabela
+  /** Prazo médio de recebimento por cliente (recebimentos ligados a notas). */
+  prazoClientes: Tabela
 }
 
 export function calcularFinanceiro(base: Base, a: Periodo, b: Periodo | null): ResultadoFinanceiro {
@@ -83,6 +99,20 @@ export function calcularFinanceiro(base: Base, a: Periodo, b: Periodo | null): R
   const fin = base.t.financeiro
   const temMes = (mes: string, tipo: string, ag: string) =>
     fin.some((x) => x.mes === mes && x.tipo === tipo && x.agrupamento === ag)
+
+  // recebimentos detalhados ligados às notas da base pela origem ("NF 000281")
+  const det = base.t.financeiroDetalhe
+  const notaPorNumero = new Map<string, Nota>()
+  for (const n of base.notas) {
+    const k = String(Number(n.nf))
+    if (k !== 'NaN') notaPorNumero.set(k, n)
+  }
+  const notaDe = (l: LancamentoDetalhado) =>
+    l.tipo === 'recebimento' && l.nf ? (notaPorNumero.get(l.nf) ?? null) : null
+  const prazos = det.flatMap((l) => {
+    const n = notaDe(l)
+    return n?.data ? [{ l, n, dias: difDias(l.data, dia(n.data)!) }] : []
+  })
 
   const totais = (per: Periodo): TotaisFinanceiro => {
     const meses = mesesDe(per)
@@ -97,6 +127,7 @@ export function calcularFinanceiro(base: Base, a: Periodo, b: Periodo | null): R
       saldo: 0,
       recebidoPorTipo: {},
       pagoPorTipo: {},
+      prazoMedio: null,
     }
     for (const l of linhas) {
       const tipo = tipoContato(l).tipo
@@ -106,6 +137,9 @@ export function calcularFinanceiro(base: Base, a: Periodo, b: Periodo | null): R
       else t.pago += l.valor
     }
     t.saldo = t.recebido - t.pago
+    const ps = prazos.filter((x) => meses.includes(x.l.mes))
+    const peso = ps.reduce((s, x) => s + x.l.valor, 0)
+    if (peso > 0) t.prazoMedio = ps.reduce((s, x) => s + x.dias * x.l.valor, 0) / peso
     return t
   }
   const ta = totais(a)
@@ -266,6 +300,132 @@ export function calcularFinanceiro(base: Base, a: Periodo, b: Periodo | null): R
       .map((x) => [x.r.nome, x.r.v, x.noPeriodo, x.antes, x.adiantamento, x.situacao]),
   }
 
+  // ---------------------------------------------------------- relatório detalhado
+  const detA = det.filter((l) => ta.meses.includes(l.mes))
+  const detalhado = {
+    recebimentos: ta.meses.filter((m) => detA.some((l) => l.mes === m && l.tipo === 'recebimento')),
+    pagamentos: ta.meses.filter((m) => detA.some((l) => l.mes === m && l.tipo === 'pagamento')),
+  }
+  const cats = new Map<string, { r: number; p: number }>()
+  for (const l of detA) {
+    const k = l.categoria || '(sem categoria)'
+    const c = cats.get(k) ?? { r: 0, p: 0 }
+    if (l.tipo === 'recebimento') c.r += l.valor
+    else c.p += l.valor
+    cats.set(k, c)
+  }
+  const porCategoria: Tabela = {
+    colunas: ['Categoria', 'Recebido', 'Pago'],
+    linhas: [...cats.entries()]
+      .sort((x, y) => y[1].r + y[1].p - (x[1].r + x[1].p))
+      .map(([k, c]) => [
+        k,
+        detalhado.recebimentos.length ? c.r : null,
+        detalhado.pagamentos.length ? c.p : null,
+      ]),
+  }
+  const lancamentos: Tabela = {
+    colunas: [
+      'Data',
+      'Tipo',
+      'Contato',
+      'Categoria',
+      'Conta',
+      'Nº documento',
+      'Origem',
+      'Vencimento',
+      'Valor',
+    ],
+    linhas: [...detA]
+      .sort((x, y) => (x.data < y.data ? -1 : x.data > y.data ? 1 : 0))
+      .map((l) => [
+        l.data,
+        l.tipo === 'recebimento' ? 'Recebimento' : 'Pagamento',
+        l.contato,
+        l.categoria,
+        l.conta,
+        l.documento,
+        l.origem,
+        l.vencimento,
+        l.valor,
+      ]),
+  }
+
+  // conciliação por nota: notas com recebimento no período (o recebido soma todos os meses)
+  const recebidoNota = new Map<string, LancamentoDetalhado[]>()
+  for (const l of det)
+    if (notaDe(l)) recebidoNota.set(l.nf!, [...(recebidoNota.get(l.nf!) ?? []), l])
+  const nfsA = [...new Set(detA.filter((l) => notaDe(l)).map((l) => l.nf!))]
+  const porNota: Tabela = {
+    colunas: [
+      'Nota',
+      'Cliente',
+      'Emissão',
+      'Valor da nota',
+      'Recebido',
+      'Recebido no período',
+      'Último recebimento',
+      'Prazo (dias)',
+      'Situação',
+    ],
+    linhas: nfsA
+      .map((nf) => {
+        const n = notaPorNumero.get(nf)!
+        const ls = recebidoNota.get(nf) ?? []
+        const recebido = ls.reduce((s, l) => s + l.valor, 0)
+        const noPeriodo = ls
+          .filter((l) => ta.meses.includes(l.mes))
+          .reduce((s, l) => s + l.valor, 0)
+        const ultimo = ls.reduce((a, l) => (l.data > a ? l.data : a), '')
+        const dif = recebido - n.total_nota
+        const situacao =
+          Math.abs(dif) <= 0.05 ? 'Quitada' : dif < 0 ? 'Parcial' : 'Recebido acima da nota'
+        return [
+          n.nf,
+          n.cliente,
+          dia(n.data),
+          n.total_nota,
+          recebido,
+          noPeriodo,
+          ultimo || null,
+          n.data && ultimo ? difDias(ultimo, dia(n.data)!) : null,
+          situacao,
+        ] as Tabela['linhas'][number]
+      })
+      .sort((x, y) => String(y[6]).localeCompare(String(x[6]))),
+  }
+
+  // prazo médio por cliente e recebido sem nota ligada (recebimentos do período)
+  const cli = new Map<
+    string,
+    { nome: string; com: number; notas: Set<string>; soma: number; sem: number }
+  >()
+  for (const l of detA) {
+    if (l.tipo !== 'recebimento') continue
+    const n = notaDe(l)
+    const nome = n?.cliente ?? l.contato
+    const k = nomeComparavel(nome)
+    const c = cli.get(k) ?? { nome, com: 0, notas: new Set(), soma: 0, sem: 0 }
+    if (n?.data) {
+      c.com += l.valor
+      c.notas.add(n.nf)
+      c.soma += difDias(l.data, dia(n.data)!) * l.valor
+    } else c.sem += l.valor
+    cli.set(k, c)
+  }
+  const prazoClientes: Tabela = {
+    colunas: ['Cliente', 'Recebido com nota', 'Notas', 'Prazo médio (dias)', 'Recebido sem nota'],
+    linhas: [...cli.values()]
+      .sort((x, y) => y.com + y.sem - (x.com + x.sem))
+      .map((c) => [
+        c.nome,
+        c.com,
+        c.notas.size,
+        c.com > 0 ? Math.round(c.soma / c.com) : null,
+        c.sem,
+      ]),
+  }
+
   const ultimoDia = new Date(Number(fimA.slice(0, 4)), Number(fimA.slice(5, 7)), 0).getDate()
   const mesesInteiros = a.inicio.endsWith('-01') && a.fim.slice(0, 10) === `${fimA}-${ultimoDia}`
   const aviso = mesesInteiros
@@ -283,5 +443,10 @@ export function calcularFinanceiro(base: Base, a: Periodo, b: Periodo | null): R
     fornecedores: ranking('pagamento'),
     mensal,
     conciliacao,
+    detalhado,
+    porCategoria,
+    lancamentos,
+    porNota,
+    prazoClientes,
   }
 }

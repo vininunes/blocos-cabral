@@ -22,6 +22,7 @@ import {
   coberturaFinanceiro,
 } from '../features/financeiro/relatorio-financeiro'
 import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
+import { calcularObras, salvarPrevisaoObra as salvarPrevisao } from '../features/pedidos/obras'
 import {
   conferenciaCfop,
   periodosProdutosCfop,
@@ -50,6 +51,7 @@ import type {
   PedidoExportarTabela,
   PedidoImportacao,
   PedidoMetas,
+  PedidoPrevisaoObra,
   PedidoProvisaoLote,
   PedidoProvisoes,
   PedidoRegraOperacao,
@@ -174,6 +176,15 @@ export function criarServico(pastas: Pastas) {
       'Financeiro por conta': f.porConta,
       'Financeiro por tipo': f.porTipo,
       Conciliação: f.conciliacao,
+      ...(f.lancamentos.linhas.length
+        ? {
+            'Financeiro por categoria': f.porCategoria,
+            'Lançamentos financeiros': f.lancamentos,
+          }
+        : {}),
+      ...(f.porNota.linhas.length
+        ? { 'Recebimentos por nota': f.porNota, 'Prazo de recebimento': f.prazoClientes }
+        : {}),
     }
   }
 
@@ -397,6 +408,7 @@ export function criarServico(pastas: Pastas) {
     pedidos: ['Pedidos', 'Pedidos (itens)'],
     notas: ['Notas', 'Notas fiscais'],
     financeiro: ['Financeiro', 'Financeiro (recebimentos e pagamentos)'],
+    financeiroDetalhe: ['FinanceiroDetalhe', 'Financeiro detalhado (lançamentos)'],
     produtosCfop: ['ProdutosCfop', 'Produtos × CFOP'],
     arquivos: ['Arquivos', 'Arquivos importados'],
   }
@@ -513,6 +525,23 @@ export function criarServico(pastas: Pastas) {
     return projecao()
   }
 
+  /** Obras ativas no período (padrão: do início do ano até a posição). */
+  function obras(de?: string | null, ate?: string | null) {
+    const ref = calcularPosicao(base, hoje()).referencia ?? hoje()
+    const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : ref
+    const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : `${fim.slice(0, 4)}-01-01`
+    return calcularObras(base, ini, fim, ref)
+  }
+
+  function salvarPrevisaoObra(pedido: PedidoPrevisaoObra) {
+    salvarPrevisao(base, {
+      chave: String(pedido.chave ?? ''),
+      cliente: String(pedido.cliente ?? ''),
+      data: pedido.data || null,
+    })
+    base.salvar()
+  }
+
   function salvarValorTotal(pedido: PedidoValorTotal) {
     base.salvarValorTotalPedido(String(pedido.cliente ?? ''), pedido.valor ?? null)
     base.salvar()
@@ -535,6 +564,8 @@ export function criarServico(pastas: Pastas) {
     posicao,
     salvarMetas,
     salvarValorTotal,
+    obras,
+    salvarPrevisaoObra,
     clientes: () => indicadoresClientes(base),
     salvarClientes,
     contatosFinanceiros,

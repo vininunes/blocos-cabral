@@ -17,7 +17,10 @@ export const relatorioImportacaoTextsPTBR = {
     financeiro: '5. Recebimentos e Pagamentos (PDF)',
     financeiroAjuda:
       'Bling → Finanças → Relatórios → Recebimentos (e Pagamentos) → mês → salvar como PDF, agrupado por contato e também por conta financeira. O mês vem do próprio relatório.',
-    produtosCfop: '6. Notas por produto e CFOP (XLS, opcional)',
+    financeiroDetalhe: '6. Recebimentos e Pagamentos detalhados (PDF)',
+    financeiroDetalheAjuda:
+      'Bling → Finanças → Relatórios → Recebimentos (e Pagamentos) → mês → detalhado por lançamento, com categoria, conta, documento e origem → salvar como PDF. Substitui os resumos (por contato e por conta) do mesmo mês.',
+    produtosCfop: '7. Notas por produto e CFOP (XLS, opcional)',
     produtosCfopAjuda:
       'Bling → Relatórios → Notas fiscais por produto → período → exportar (XLS). O arquivo não traz datas: informe ao importar o período (de/até, em meses) usado no Bling; reimportar o mesmo período substitui.',
     soltar: 'Arraste os arquivos aqui ou clique para escolher',
@@ -29,6 +32,7 @@ export const relatorioImportacaoTextsPTBR = {
       notas: 'Notas fiscais',
       contatos: 'Contatos',
       financeiro: 'Financeiro',
+      financeiroDetalhe: 'Financeiro detalhado',
       produtosCfop: 'Produtos × CFOP',
     },
     periodoDe: 'de',

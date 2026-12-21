@@ -176,7 +176,7 @@ export function RotinaImportacao() {
           </Button>
         </PopoverTrigger>
       </FloatCard>
-      <PopoverContent align="end" className="w-[440px] space-y-3">
+      <PopoverContent align="end" className="w-[460px] space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="text-sm font-semibold">Rotina de importação</div>
           <ImportacaoDialog variante="outline" rotulo="Importar" />

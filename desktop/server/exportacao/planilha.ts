@@ -267,6 +267,20 @@ export const COLUNAS_BASE: Record<string, Record<string, string>> = {
     valor: 'Valor',
     arquivo: 'Arquivo (identificador)',
   },
+  FinanceiroDetalhe: {
+    mes: 'Mês',
+    tipo: 'Tipo',
+    data: 'Data',
+    vencimento: 'Vencimento',
+    contato: 'Contato',
+    categoria: 'Categoria',
+    conta: 'Conta financeira',
+    documento: 'Nº documento',
+    origem: 'Origem',
+    nf: 'NF',
+    valor: 'Valor',
+    arquivo: 'Arquivo (identificador)',
+  },
   ProdutosCfop: {
     de: 'De (mês)',
     ate: 'Até (mês)',
@@ -384,6 +398,7 @@ export async function exportarBase(base: Base): Promise<Uint8Array> {
     Notas: base.notas,
     ItensPropostas: base.itensPropostas,
     Financeiro: base.t.financeiro,
+    FinanceiroDetalhe: base.t.financeiroDetalhe,
     ProdutosCfop: base.t.produtosCfop,
     Arquivos: base.t.arquivos,
   }

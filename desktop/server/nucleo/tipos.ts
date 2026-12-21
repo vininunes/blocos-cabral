@@ -92,6 +92,7 @@ export type TipoArquivo =
   | 'notas'
   | 'contatos'
   | 'financeiro'
+  | 'financeiroDetalhe'
   | 'produtosCfop'
 
 /** Proposta lida do CSV de orçamentos (antes de entrar na base). */
@@ -173,6 +174,15 @@ export type MetaVendas = {
 }
 
 /** Valor total do pedido (contrato) do cliente, digitado pela equipe para o quadro de projeção. */
+/** Previsão de término de uma obra (contrato de entrega futura), definida pela equipe. */
+export type PrevisaoObra = {
+  /** Chave do cliente (nome normalizado). */
+  chave: string
+  cliente: string
+  /** 'AAAA-MM-DD' */
+  data: string
+}
+
 export type ValorTotalPedido = {
   cliente: string // chave do cliente
   valor: number
@@ -218,6 +228,30 @@ export type LancamentoFinanceiro = {
   tipo: 'recebimento' | 'pagamento'
   agrupamento: 'contato' | 'conta'
   nome: string
+  valor: number
+  /** hash do arquivo de origem */
+  arquivo: string
+}
+
+/**
+ * Lançamento do relatório financeiro detalhado do Bling (uma linha por recebimento/pagamento).
+ * No mês e tipo com o detalhado, os totais por contato e por conta (LancamentoFinanceiro) saem
+ * destas linhas e substituem os relatórios mensais resumidos.
+ */
+export type LancamentoDetalhado = {
+  /** 'AAAA-MM' do cabeçalho do relatório. */
+  mes: string
+  tipo: 'recebimento' | 'pagamento'
+  /** Data do pagamento/recebimento 'AAAA-MM-DD'. */
+  data: string
+  vencimento: string | null
+  contato: string
+  categoria: string
+  conta: string
+  documento: string
+  origem: string
+  /** Número da nota da origem ("NF 000281" -> "281"), sem zeros à esquerda. */
+  nf: string | null
   valor: number
   /** hash do arquivo de origem */
   arquivo: string

@@ -60,8 +60,12 @@ Admin), e aparece em mais de um módulo; **módulo** é a tela que compõe as fe
 Telas: **Relatório** (como fomos no período: barra de período, comparação A x B, abas por
 feature), **Acompanhamento** (como estamos agora: posição no último dia com dados, "dados até" por
 fonte com alerta de atraso, a entregar, meta e projeção, carteira em aberto, financeiro do último
-mês) e **Admin** (Banco de dados: abre com o código de admin; só o SHA-256 do código fica no
-fonte, em `server/nucleo/admin.ts`). O usuário comum importa pelo botão **Importar** do topo; o
+mês) e **Admin** (Banco de dados, aberto para todos, sem código). Importe pelo botão
+**Importar** do topo; a provisão dos clientes é lançada em **Relatório → Provisão → Lançar
+provisão** (ou no quadro da Projeção, que também edita metas e valor total). Os relatórios
+financeiros podem ser os resumos mensais ou os **detalhados** (um lançamento por linha, com
+categoria e origem NF): o detalhado de um mês substitui os resumos e liga os recebimentos às
+notas (conciliação por nota e prazo médio de recebimento). O
 indicador **Rotina de importação** ao lado mostra o checklist semanal (orçamentos, vendas, notas)
 e mensal (financeiro). **Exportar → Backup completo (.zip)** leva base e arquivos importados para
 outro computador; **Admin → Restaurar backup** traz de volta.

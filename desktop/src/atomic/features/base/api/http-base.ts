@@ -16,7 +16,7 @@ export type RespostaRestaurar = {
   arquivos: number
 }
 
-/** Troca a base pela do backup (.zip em base64). Só no modo admin. */
+/** Troca a base pela do backup (.zip em base64). */
 export async function restaurarBackup(conteudo: string) {
   return (await relatorioApiInstance.post<RespostaRestaurar>('/backup/restaurar', { conteudo }))
     .data

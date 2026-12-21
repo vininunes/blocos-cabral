@@ -5,6 +5,7 @@ import type { TipoArquivo } from '../../nucleo/tipos'
 import { norm } from '../../nucleo/utils'
 import { COLUNAS_CONTATOS } from '../clientes/leitor-contatos'
 import { ehRelatorioFinanceiro } from '../financeiro/leitor-financeiro'
+import { ehRelatorioFinanceiroDetalhado } from '../financeiro/leitor-financeiro-detalhado'
 import { ehPlanilhaExcel, ehRelatorioProdutosCfop } from '../produtos/leitor-produtos-cfop'
 
 export function tipoArquivo(nome: string): TipoArquivo | '' {
@@ -18,7 +19,7 @@ export function tipoArquivo(nome: string): TipoArquivo | '' {
 
 /**
  * Tipo do arquivo pelo conteúdo. PDF pelo texto: relatório de Recebimentos/Pagamentos =
- * financeiro; o resto, notas (o leitor confirma que é o "Notas Fiscais por Operação"). CSV pelas
+ * financeiro (detalhado, com Nº documento e Origem = financeiroDetalhe); o resto, notas (o leitor confirma que é o "Notas Fiscais por Operação"). CSV pelas
  * colunas do cabeçalho (vendas: "Número pedido"; orçamentos: "Número da proposta"; contatos:
  * nome ou CNPJ/CPF). Se o conteúdo não decidir, vale o nome (tipoArquivo).
  */
@@ -26,6 +27,7 @@ export async function detectarTipo(nome: string, conteudo: Uint8Array): Promise<
   if (ehPlanilhaExcel(conteudo)) return ehRelatorioProdutosCfop(conteudo) ? 'produtosCfop' : ''
   if (ehPdf(conteudo)) {
     const texto = await textoPdf(conteudo).catch(() => '')
+    if (ehRelatorioFinanceiroDetalhado(texto)) return 'financeiroDetalhe'
     return ehRelatorioFinanceiro(texto) ? 'financeiro' : 'notas'
   }
   const texto = decodificar(conteudo.subarray(0, 64 * 1024))

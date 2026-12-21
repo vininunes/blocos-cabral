@@ -25,9 +25,11 @@ import type {
   ContatoLido,
   ItemPedido,
   ItemProposta,
+  LancamentoDetalhado,
   LancamentoFinanceiro,
   MetaVendas,
   Nota,
+  PrevisaoObra,
   ProdutoCfop,
   Proposta,
   PropostaLida,
@@ -46,6 +48,11 @@ import {
   lerFinanceiroPdf,
   type FinanceiroLido,
 } from '../financeiro/leitor-financeiro'
+import {
+  descricaoFinanceiroDetalhado,
+  lerFinanceiroDetalhadoPdf,
+  type FinanceiroDetalhadoLido,
+} from '../financeiro/leitor-financeiro-detalhado'
 import { lerVendas } from '../pedidos/leitor-vendas'
 import { lerProdutosCfop, type ProdutoCfopLido } from '../produtos/leitor-produtos-cfop'
 import { lerOrcamentos } from '../propostas/leitor-orcamentos'
@@ -69,10 +76,14 @@ export type Tabelas = {
   /** Quadro de projeção: metas do mês e valor total do pedido por cliente (dados da equipe). */
   metas: MetaVendas[]
   valoresPedido: ValorTotalPedido[]
+  /** Previsão de término das obras (entrega futura) por cliente (dado da equipe). */
+  previsoesObra: PrevisaoObra[]
   /** Classe das operações das notas definida pela equipe (sobre a classificação padrão). */
   regrasOperacao: RegraOperacao[]
   /** Recebimentos e pagamentos do mês (relatórios financeiros do Bling). */
   financeiro: LancamentoFinanceiro[]
+  /** Lançamentos dos relatórios financeiros detalhados (um por recebimento/pagamento). */
+  financeiroDetalhe: LancamentoDetalhado[]
   /** Tipo dos contatos financeiros definido pela equipe (sobre a sugestão do app). */
   contatosFinanceiros: ContatoFinanceiro[]
   /** Notas por produto e CFOP, um retrato por mês (relatório .xls do Bling). */
@@ -110,8 +121,10 @@ const vazia = (): Tabelas => ({
   provisoes: [],
   metas: [],
   valoresPedido: [],
+  previsoesObra: [],
   regrasOperacao: [],
   financeiro: [],
+  financeiroDetalhe: [],
   contatosFinanceiros: [],
   produtosCfop: [],
 })
@@ -123,6 +136,7 @@ const TIPOS: readonly string[] = [
   'notas',
   'contatos',
   'financeiro',
+  'financeiroDetalhe',
   'produtosCfop',
 ]
 
@@ -295,7 +309,8 @@ export class Base {
       notas: 2,
       contatos: 3,
       financeiro: 4,
-      produtosCfop: 5,
+      financeiroDetalhe: 5,
+      produtosCfop: 6,
     }
     const comTipo = await Promise.all(
       arquivos.map(async (a) => ({
@@ -335,6 +350,13 @@ export class Base {
           const lido = await lerFinanceiroPdf(conteudo, nome)
           resumo.avisos.push(...lido.avisos)
           detalhe = descricaoFinanceiro(lido)
+          const det = this.t.financeiroDetalhe.some(
+            (x) => x.mes === lido.mes && x.tipo === lido.tipo
+          )
+          if (det)
+            throw new Error(
+              `${descricaoFinanceiroDetalhado({ meses: [lido.mes], tipo: lido.tipo })} já está na base e vale sobre o resumo do mês`
+            )
           const anterior = this.t.arquivos.find(
             (a) => a.tipo === 'financeiro' && a.detalhe === detalhe && a.hash !== h
           )
@@ -342,6 +364,11 @@ export class Base {
           n = this.importarFinanceiro(lido, h)
           const aviso = this.conferirTotaisFinanceiro(lido.mes, lido.tipo)
           if (aviso) resumo.avisos.push(aviso)
+        } else if (tipo === 'financeiroDetalhe') {
+          const lido = await lerFinanceiroDetalhadoPdf(conteudo, nome)
+          resumo.avisos.push(...lido.avisos)
+          detalhe = descricaoFinanceiroDetalhado(lido)
+          n = this.importarFinanceiroDetalhado(lido, h, resumo.avisos)
         } else if (tipo === 'produtosCfop') {
           if (!periodo || !MES_RE.test(periodo.de) || !MES_RE.test(periodo.ate))
             throw new Error(
@@ -440,6 +467,69 @@ export class Base {
         arquivo: hash,
       })),
     ]
+    return lido.linhas.length
+  }
+
+  /**
+   * O detalhado substitui, nos meses que cobre e no seu tipo, o detalhado anterior e os resumos
+   * (por contato e por conta): os totais por contato e por conta passam a sair dos lançamentos.
+   */
+  private importarFinanceiroDetalhado(
+    lido: FinanceiroDetalhadoLido,
+    hash: string,
+    avisos: string[]
+  ) {
+    const meses = new Set([...lido.meses, ...lido.linhas.map((l) => l.mes)])
+    const mesmo = (x: { mes: string; tipo: string }) => meses.has(x.mes) && x.tipo === lido.tipo
+    const antes = new Set([
+      ...this.t.financeiro.filter(mesmo).map((x) => x.arquivo),
+      ...this.t.financeiroDetalhe.filter(mesmo).map((x) => x.arquivo),
+    ])
+    antes.delete(hash)
+    this.t.financeiroDetalhe = [
+      ...this.t.financeiroDetalhe.filter((x) => !mesmo(x)),
+      ...lido.linhas.map((l) => ({ ...l, tipo: lido.tipo, arquivo: hash })),
+    ]
+    // totais por contato e por conta de cada mês, no formato dos relatórios mensais
+    const somar = (chave: (l: (typeof lido.linhas)[number]) => string) => {
+      const m = new Map<string, { mes: string; nome: string; valor: number }>()
+      for (const l of lido.linhas) {
+        const k = `${l.mes}|${chave(l)}`
+        const r = m.get(k) ?? { mes: l.mes, nome: chave(l), valor: 0 }
+        r.valor += l.valor
+        m.set(k, r)
+      }
+      return [...m.values()]
+    }
+    const linha =
+      (agrupamento: 'contato' | 'conta') => (r: { mes: string; nome: string; valor: number }) => ({
+        mes: r.mes,
+        tipo: lido.tipo,
+        agrupamento,
+        nome: r.nome || '(sem nome)',
+        valor: Math.round(r.valor * 100) / 100,
+        arquivo: hash,
+      })
+    this.t.financeiro = [
+      ...this.t.financeiro.filter((x) => !mesmo(x)),
+      ...somar((l) => l.contato).map(linha('contato')),
+      ...somar((l) => l.conta).map(linha('conta')),
+    ]
+    // arquivos substituídos por inteiro saem da lista (os que ainda têm outros meses ficam)
+    const vivos = new Set([
+      ...this.t.financeiro.map((x) => x.arquivo),
+      ...this.t.financeiroDetalhe.map((x) => x.arquivo),
+    ])
+    const sairam = this.t.arquivos.filter((a) => antes.has(a.hash) && !vivos.has(a.hash))
+    const parciais = this.t.arquivos.filter((a) => antes.has(a.hash) && vivos.has(a.hash))
+    if (sairam.length || parciais.length)
+      avisos.push(
+        `${descricaoFinanceiroDetalhado(lido)} substitui ${[
+          ...sairam.map((a) => a.arquivo),
+          ...parciais.map((a) => `${a.arquivo} (só nos meses em comum)`),
+        ].join(', ')}: os totais desses meses saem dos lançamentos.`
+      )
+    this.t.arquivos = this.t.arquivos.filter((a) => !sairam.includes(a))
     return lido.linhas.length
   }
 
@@ -839,6 +929,7 @@ export class Base {
       provisoes: this.t.provisoes,
       metas: this.t.metas,
       valoresPedido: this.t.valoresPedido,
+      previsoesObra: this.t.previsoesObra,
       regrasOperacao: this.t.regrasOperacao,
       contatosFinanceiros: this.t.contatosFinanceiros,
     }

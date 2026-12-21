@@ -130,6 +130,7 @@ export type TabelaBanco =
   | 'pedidos'
   | 'notas'
   | 'financeiro'
+  | 'financeiroDetalhe'
   | 'produtosCfop'
   | 'arquivos'
 
@@ -221,6 +222,11 @@ export type {
   ResultadoAcompanhamento,
   Situacao,
 } from '../features/pedidos/acompanhamento'
+
+/** Obras (contratos de entrega futura). GET /api/obras?de&ate · PUT /api/obras/previsao */
+export type { Obra, ResultadoObras, SituacaoObra } from '../features/pedidos/obras'
+/** PUT /api/obras/previsao: previsão de término da obra (null = apaga). */
+export type PedidoPrevisaoObra = { chave: string; cliente: string; data: string | null }
 
 /** Classificação das operações das notas. GET/PUT /api/banco/operacoes */
 export type { ClasseOperacao, ResumoOperacao } from '../features/faturamento/classificacao'

@@ -129,4 +129,8 @@ export const SECAO_DA_ABA: Record<string, string> = {
   'Financeiro por conta': 'financeiro',
   'Financeiro por tipo': 'financeiro',
   Conciliação: 'financeiro',
+  'Financeiro por categoria': 'financeiro',
+  'Lançamentos financeiros': 'financeiro',
+  'Recebimentos por nota': 'financeiro',
+  'Prazo de recebimento': 'financeiro',
 }

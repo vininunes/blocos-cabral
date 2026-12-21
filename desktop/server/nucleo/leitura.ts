@@ -50,25 +50,37 @@ export function coluna(
 /** Vendedor do export; vazio vira '(sem vendedor)'. */
 export const vendedor = (s: string) => limpo(s) || '(sem vendedor)'
 
+/** Texto de uma página do PDF com a posição (x da esquerda, y de baixo para cima). */
+export type ItemPdf = { str: string; x: number; y: number }
+
+/** Itens de texto de cada página, com a posição: para os relatórios em colunas. */
+export async function itensPdf(conteudo: Uint8Array): Promise<ItemPdf[][]> {
+  const doc = await abrirPdf(conteudo)
+  try {
+    const paginas: ItemPdf[][] = []
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent()
+      paginas.push(
+        tc.items.flatMap((it) =>
+          'str' in it && it.str.trim()
+            ? [{ str: it.str.trim(), x: it.transform[4] as number, y: it.transform[5] as number }]
+            : []
+        )
+      )
+    }
+    return paginas
+  } finally {
+    await doc.destroy()
+  }
+}
+
 /**
  * Texto de todas as páginas do PDF (pdf.js na mesma thread). O worker é importado aqui e
  * exposto em `globalThis.pdfjsWorker`: assim o pdf.js não tenta carregar o arquivo do
  * worker pelo caminho — que não existe depois que o esbuild junta tudo num main.mjs.
  */
 export async function textoPdf(conteudo: Uint8Array): Promise<string> {
-  const g = globalThis as Record<string, unknown>
-  // Só a extração de texto é usada: DOMMatrix/Path2D/ImageData servem para desenhar a
-  // página. Fora do navegador (processo main do Electron) bastam classes vazias, que o
-  // pdf.js instancia ao carregar o módulo; sem elas ele exige o @napi-rs/canvas (nativo).
-  for (const nome of ['DOMMatrix', 'Path2D', 'ImageData']) g[nome] ??= class {}
-  // @ts-expect-error o worker não tem tipos; só é preciso o objeto do módulo
-  g.pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
-  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  const doc = await getDocument({
-    data: new Uint8Array(conteudo),
-    useSystemFonts: false,
-    verbosity: 0,
-  }).promise
+  const doc = await abrirPdf(conteudo)
   try {
     const paginas: string[] = []
     for (let i = 1; i <= doc.numPages; i++) {
@@ -81,4 +93,20 @@ export async function textoPdf(conteudo: Uint8Array): Promise<string> {
   } finally {
     await doc.destroy()
   }
+}
+
+async function abrirPdf(conteudo: Uint8Array) {
+  const g = globalThis as Record<string, unknown>
+  // Só a extração de texto é usada: DOMMatrix/Path2D/ImageData servem para desenhar a
+  // página. Fora do navegador (processo main do Electron) bastam classes vazias, que o
+  // pdf.js instancia ao carregar o módulo; sem elas ele exige o @napi-rs/canvas (nativo).
+  for (const nome of ['DOMMatrix', 'Path2D', 'ImageData']) g[nome] ??= class {}
+  // @ts-expect-error o worker não tem tipos; só é preciso o objeto do módulo
+  g.pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  return getDocument({
+    data: new Uint8Array(conteudo),
+    useSystemFonts: false,
+    verbosity: 0,
+  }).promise
 }

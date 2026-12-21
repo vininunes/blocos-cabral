@@ -5,6 +5,7 @@ import { CalendarClock, CircleAlert, CircleCheck } from 'lucide-react'
 import { Loading } from '@/atomic/base-components/loading'
 
 import { AcompanhamentoPedidos } from '@/atomic/features/pedidos/components/acompanhamento'
+import { Obras } from '@/atomic/features/pedidos/components/obras'
 import { CarteiraPorIdade } from '@/atomic/features/propostas/components/carteira-por-idade'
 import { Projecao } from '@/atomic/features/provisao/components/projecao'
 
@@ -115,6 +116,9 @@ function Conteudo({ p }: { p: ResultadoPosicao }) {
         ) : (
           <p className="text-sm text-muted-foreground">Sem dados.</p>
         )}
+      </Secao>
+      <Secao titulo="Obras (entrega futura)">
+        <Obras />
       </Secao>
       <Secao titulo="Meta de vendas e projeção">
         <Projecao />

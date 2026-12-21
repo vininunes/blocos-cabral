@@ -109,7 +109,7 @@ describe('PowerPoint e Excel', () => {
 })
 
 describe('base exportada em .xlsx', () => {
-  it('tem as sete abas com todos os registros', async () => {
+  it('tem as oito abas com todos os registros', async () => {
     const wb = new ExcelJS.Workbook()
     await wb.xlsx.load((await exportarBase(base)) as unknown as ArrayBuffer)
     expect(wb.worksheets.map((w) => w.name)).toEqual([
@@ -119,6 +119,7 @@ describe('base exportada em .xlsx', () => {
       'ItensPropostas',
       'Arquivos',
       'Financeiro',
+      'FinanceiroDetalhe',
       'ProdutosCfop',
     ])
     expect(wb.getWorksheet('Propostas')!.rowCount).toBe(base.propostas.length + 1)

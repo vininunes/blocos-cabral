@@ -1,4 +1,4 @@
-/** Modo admin (código) e backup: exportar e restaurar em outra pasta de dados. */
+/** Backup: exportar e restaurar em outra pasta de dados. */
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -6,7 +6,6 @@ import path from 'node:path'
 
 import { criarServico } from '../server/api/servico'
 import { guardarEmEntrada } from '../server/features/base/base'
-import { codigoAdminConfere } from '../server/nucleo/admin'
 import { arquivos } from './comum'
 
 const pastasNovas = () => {
@@ -17,13 +16,6 @@ const pastasNovas = () => {
     saida: path.join(raiz, 'saida'),
   }
 }
-
-describe('modo admin', () => {
-  it('recusa código vazio ou errado (o código certo não fica no repositório)', () => {
-    for (const c of ['', 'admin', 'Admin@000000', undefined, 123])
-      expect(codigoAdminConfere(c)).toBe(false)
-  })
-})
 
 describe('backup', () => {
   it('leva base e arquivos importados para outro computador', async () => {

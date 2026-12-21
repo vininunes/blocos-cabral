@@ -39,6 +39,7 @@ const FORMATOS: Record<TipoArquivo, string> = {
   notas: '.pdf',
   contatos: '.csv',
   financeiro: '.pdf',
+  financeiroDetalhe: '.pdf',
   produtosCfop: '.xls',
 }
 const TODOS: TipoArquivo[] = [
@@ -47,6 +48,7 @@ const TODOS: TipoArquivo[] = [
   'notas',
   'contatos',
   'financeiro',
+  'financeiroDetalhe',
   'produtosCfop',
 ]
 

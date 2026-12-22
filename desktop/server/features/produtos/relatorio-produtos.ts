@@ -1,32 +1,32 @@
 /**
- * Ranking de produtos do período (pelos itens dos pedidos ou das propostas), com o preço médio
- * (valor ÷ quantidade) no período. O mesmo produto pode vir em unidades diferentes (m², UN,
- * palete): aí a coluna Un lista as unidades e o preço médio fica vazio, porque somar quantidades
- * de unidades diferentes não dá um preço.
+ * Ranking de produtos do período (pelos itens dos pedidos ou das propostas), uma linha por
+ * produto e unidade: o mesmo produto vendido em UN, m² ou palete sai em linhas separadas, cada
+ * uma com a quantidade, o valor e o preço médio (valor ÷ quantidade) naquela unidade.
  */
 import { agrupar, desc } from '../../motor/auxiliares'
 import type { Relatorio, Tabela } from '../../motor/relatorio'
 
-export function produtos(rel: Relatorio, n = 10): Tabela {
+/** Chave produto + unidade (a mesma do valor anterior na comparação). */
+export const chaveProdutoUn = (produto: unknown, un: unknown) => `${produto}\u0001${un ?? ''}`
+
+export function produtos(rel: Relatorio, n = Infinity): Tabela {
   const st = rel.focoOuFaturado()
   const g = agrupar(
     rel.itens(st, rel.conjunto(st)),
-    (x) => x.produto,
-    () => ({ uns: new Set<string>(), q: 0, v: 0 }),
+    (x) => chaveProdutoUn(x.produto, x.un || null),
+    () => ({ produto: '', un: null as string | null, q: 0, v: 0 }),
     (s, x) => {
-      if (x.un) s.uns.add(x.un)
+      s.produto = x.produto
+      s.un = x.un || null
       s.q += x.qtd
       s.v += x.valor
     }
   )
-  const linhas = desc([...g.entries()], ([, s]) => s.v)
+  const linhas = desc([...g.values()], (s) => s.v)
     .slice(0, n)
-    .map(([k, s]) => [
-      k,
-      s.uns.size ? [...s.uns].join(', ') : null,
-      s.q,
-      s.v,
-      s.uns.size <= 1 && s.q ? s.v / s.q : null,
-    ])
-  return rel.comAnterior({ colunas: ['Produto', 'Un', 'Quantidade', 'Valor', 'Preço médio'], linhas }, 'produto')
+    .map((s) => [s.produto, s.un, s.q, s.v, s.q ? s.v / s.q : null])
+  return rel.comAnterior(
+    { colunas: ['Produto', 'Un', 'Quantidade', 'Valor', 'Preço médio'], linhas },
+    'produto'
+  )
 }

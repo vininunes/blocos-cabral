@@ -361,7 +361,7 @@ export function criarServico(pastas: Pastas) {
       evolucao: rel.evolucao(),
       vendedores: ren(rel.vendedores()),
       clientes: ren(rel.clientes(Infinity)), // todos: a aba tem busca
-      produtos: ren(rel.produtos(50)),
+      produtos: ren(rel.produtos()),
       pedidos: rel.pedidosFiltrados(),
       detalhamento,
       provisao,

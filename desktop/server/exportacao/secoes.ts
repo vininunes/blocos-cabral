@@ -31,8 +31,8 @@ export const SECOES: SecaoExportacao[] = [
   },
   { id: 'funil', titulo: 'Funil de propostas', feature: 'propostas', filtros: ['Todos'] },
   { id: 'vendedores', titulo: 'Vendedores', feature: 'vendedores', filtros: TODOS_STATUS },
-  { id: 'clientes', titulo: 'Top clientes', feature: 'clientes', filtros: TODOS_STATUS },
-  { id: 'produtos', titulo: 'Top produtos', feature: 'produtos', filtros: TODOS_STATUS },
+  { id: 'clientes', titulo: 'Clientes (todos)', feature: 'clientes', filtros: TODOS_STATUS },
+  { id: 'produtos', titulo: 'Produtos (todos, por unidade)', feature: 'produtos', filtros: TODOS_STATUS },
   {
     id: 'provisao',
     titulo: 'Provisão x realizado',

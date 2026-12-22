@@ -34,8 +34,10 @@ const TITULO: Record<Ranking, string> = {
 function itensGrafico(t: Tabela, colValor: string): ItemRanking[] {
   const jA = t.colunas.indexOf(colValor)
   const jB = t.colunas.findIndex((c) => c.startsWith(`${colValor} (`))
+  // produtos: uma linha por produto e unidade, a unidade vai no rótulo
+  const jUn = t.colunas.indexOf('Un')
   return t.linhas.slice(0, MAX_GRAFICO).map((l) => ({
-    rotulo: String(l[0]),
+    rotulo: jUn >= 0 && l[jUn] ? `${l[0]} (${l[jUn]})` : String(l[0]),
     valor: Number(l[jA] ?? 0),
     anterior: jB >= 0 ? Number(l[jB] ?? 0) : null,
   }))

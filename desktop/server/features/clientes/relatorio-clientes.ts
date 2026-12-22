@@ -2,7 +2,7 @@
 import { agrupar, desc } from '../../motor/auxiliares'
 import type { Relatorio, Tabela } from '../../motor/relatorio'
 
-export function clientes(rel: Relatorio, n = 10): Tabela {
+export function clientes(rel: Relatorio, n = Infinity): Tabela {
   const g = agrupar(
     rel.conjunto(rel.focoOuFaturado()),
     (x) => x.cliente,

@@ -50,7 +50,17 @@ describe('PowerPoint e Excel', () => {
     const slides = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
     // + 1 slide de provisão no completo e no Faturado ("sem provisão" na base de teste)
     // + 1 slide de acompanhamento de pedidos no completo e no Entregue
-    expect(slides.length).toBe(f === 'Todos' ? 15 : f === 'Faturado' || f === 'Entregue' ? 11 : 10)
+    // clientes e produtos: todos, 18 por slide (antes: 1 slide de top 10 cada)
+    const paginas = (n: number) => Math.max(1, Math.ceil(n / 18))
+    const rankings = paginas(r.clientes().linhas.length) + paginas(r.produtos().linhas.length)
+    const fixos = f === 'Todos' ? 13 : f === 'Faturado' || f === 'Entregue' ? 9 : 8
+    expect(slides.length).toBe(fixos + rankings)
+    const textos = await Promise.all(
+      Object.keys(zip.files)
+        .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+        .map((n) => zip.file(n)!.async('string'))
+    )
+    expect(textos.some((t) => t.includes('Top 10'))).toBe(false)
     await conferirExcel(r)
   })
 
@@ -140,5 +150,21 @@ describe('montador', () => {
     const textos = await Promise.all(slides.map((n) => zip.file(n)!.async('string')))
     expect(textos.some((t) => t.includes('Vendedores'))).toBe(true)
     expect(textos.some((t) => t.includes('Funil de propostas'))).toBe(false)
+  })
+})
+
+describe('ranking de produtos', () => {
+  it('uma linha por produto e unidade, com o preço médio de cada uma', () => {
+    const r = new Relatorio(base, MES, 'Todos')
+    const t = r.produtos()
+    const [jP, jU, jQ, jV, jM] = ['Produto', 'Un', 'Quantidade', 'Valor', 'Preço médio'].map((c) =>
+      t.colunas.indexOf(c)
+    )
+    const chaves = t.linhas.map((l) => `${l[jP]}|${l[jU]}`)
+    expect(new Set(chaves).size).toBe(chaves.length)
+    for (const l of t.linhas) {
+      expect(String(l[jU] ?? '')).not.toContain(',')
+      if (Number(l[jQ])) expect(Number(l[jM])).toBeCloseTo(Number(l[jV]) / Number(l[jQ]), 6)
+    }
   })
 })

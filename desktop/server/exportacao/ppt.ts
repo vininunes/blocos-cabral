@@ -833,22 +833,14 @@ class Deck {
     if (this.inclui('funil')) this.funil()
     if (this.inclui('vendedores')) this.vendedoresCompleto()
     if (this.inclui('clientes')) {
-      s = this.slide('Top 10 clientes (faturamento)')
-      this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
+      this.ranking('Clientes (faturamento)', r.clientes(), 'Cliente')
     }
     if (this.inclui('produtos')) {
-      s = this.slide('Top 10 produtos (faturamento)')
-      this.ranking(s, r.produtos(), 'Produto', ['Un'], [330, 70])
-      this.texto(
-        s,
-        'Itens dos pedidos que já têm nota fiscal no período.',
-        M,
-        SH - 58,
-        SW - 2 * M,
-        14,
-        9,
-        false,
-        CINZA_TXT
+      this.ranking(
+        'Produtos (faturamento)',
+        r.produtos(),
+        'Produto',
+        'Itens dos pedidos que já têm nota fiscal no período. Uma linha por produto e unidade (UN, m², PLT...).'
       )
     }
     if (this.inclui('provisao')) this.provisao()
@@ -996,12 +988,15 @@ class Deck {
       )
     }
     if (this.inclui('clientes')) {
-      s = this.slide('Top 10 clientes')
-      this.ranking(s, r.clientes(), 'Cliente', ['Cidade'], [300, 130])
+      this.ranking('Clientes', r.clientes(), 'Cliente')
     }
     if (this.inclui('produtos')) {
-      s = this.slide('Top 10 produtos')
-      this.ranking(s, r.produtos(), 'Produto', ['Un'], [330, 70])
+      this.ranking(
+        'Produtos',
+        r.produtos(),
+        'Produto',
+        'Uma linha por produto e unidade (UN, m², PLT...).'
+      )
     }
     if (st === C.FATURADO) {
       if (this.inclui('provisao')) this.provisao() // provisão é comparada com o faturamento
@@ -1366,42 +1361,72 @@ class Deck {
     }
   }
 
-  /** Top 10 com o valor de A, de B, a diferença e a variação. */
-  ranking(s: Slide, t: Tabela, chave: 'Cliente' | 'Produto', extras: string[], larguras: number[]) {
+  /**
+   * Ranking completo (todos os clientes ou produtos do período), em quantos slides forem
+   * precisos; com comparação, o valor de B, a diferença e a variação. `nota`: texto no rodapé de
+   * cada slide.
+   */
+  ranking(titulo: string, t: Tabela, chave: 'Cliente' | 'Produto', nota?: string) {
     // clientes: coluna ABC (curva da base inteira) depois do nome
     const abc = chave === 'Cliente' ? this.comAbc(t) : null
     const base = abc?.tabela ?? t
-    const ext = abc ? ['ABC', ...extras] : extras
-    const coresCelulas = abc?.cores
-    if (!this.rel.compara) {
-      const cols = [chave, ...ext, ...base.colunas.filter((c) => c !== chave && !ext.includes(c))]
-      const larg = chave === 'Cliente' ? [380, 50, 190, 70, 150] : [360, 80, 110, 140, 120]
-      this.tabela(s, selecionar(base, cols), { Qtd: 'i', Quantidade: 'i', Valor: 'm', 'Preço médio': 'm' }, larg, {
-        coresCelulas,
-      })
-      return
+    const fmts: Record<string, Fmt> = {
+      Qtd: 'i',
+      Quantidade: 'i',
+      Valor: 'm',
+      'Preço médio': 'm',
+      'Valor anterior': 'm',
+      Diferença: 'dm',
+      Variação: 'v',
     }
-    // produtos: preço médio (do período A) ao lado do valor
-    const pm = base.colunas.includes('Preço médio')
-    const cols = [
-      chave,
-      ...ext,
-      'Valor',
-      ...(pm ? ['Preço médio'] : []),
-      'Valor anterior',
-      'Diferença',
-      'Variação',
-    ]
-    const larg0 = pm ? [larguras[0] - 70, ...larguras.slice(1)] : larguras
-    const larg = abc ? [larg0[0] - 30, 45, ...larg0.slice(1)] : larg0
-    const resto = (SW - 2 * M - larg.reduce((a, b) => a + b, 0)) / (pm ? 5 : 4)
-    this.tabela(
-      s,
-      selecionar(base, cols),
-      { Valor: 'm', 'Preço médio': 'm', 'Valor anterior': 'm', Diferença: 'dm', Variação: 'v' },
-      [...larg, resto * 1.1, ...(pm ? [resto] : []), resto * 1.1, resto * 1.05, resto * 0.75],
-      { tam: 10, coresCelulas }
-    )
+    let cols: string[]
+    let larg: number[]
+    if (chave === 'Cliente') {
+      cols = this.rel.compara
+        ? ['Cliente', 'ABC', 'Cidade', 'Valor', 'Valor anterior', 'Diferença', 'Variação']
+        : ['Cliente', 'ABC', 'Cidade', 'Qtd', 'Valor']
+      larg = this.rel.compara ? [270, 45, 130, 120, 120, 120, 75] : [380, 50, 190, 70, 190]
+    } else {
+      cols = this.rel.compara
+        ? [
+            'Produto',
+            'Un',
+            'Quantidade',
+            'Valor',
+            'Preço médio',
+            'Valor anterior',
+            'Diferença',
+            'Variação',
+          ]
+        : ['Produto', 'Un', 'Quantidade', 'Valor', 'Preço médio']
+      larg = this.rel.compara ? [345, 35, 70, 95, 80, 95, 100, 60] : [420, 50, 120, 150, 140]
+    }
+    const tab = selecionar(base, cols)
+    const POR_SLIDE = 18
+    const paginas = Math.max(1, Math.ceil(tab.linhas.length / POR_SLIDE))
+    for (let pg = 0; pg < paginas; pg++) {
+      const o = pg * POR_SLIDE
+      const s = this.slide(paginas > 1 ? `${titulo} (${pg + 1}/${paginas})` : titulo)
+      const cores = abc
+        ? Object.fromEntries(
+            Object.entries(abc.cores)
+              .map(([k, v]) => {
+                const [i, c] = k.split('|')
+                return [`${Number(i) - o}|${c}`, v] as const
+              })
+              .filter(([k]) => {
+                const i = Number(k.split('|')[0])
+                return i >= 0 && i < POR_SLIDE
+              })
+          )
+        : undefined
+      this.tabela(s, { colunas: cols, linhas: tab.linhas.slice(o, o + POR_SLIDE) }, fmts, larg, {
+        tam: 10,
+        maxLinhas: POR_SLIDE,
+        coresCelulas: cores,
+      })
+      if (nota) this.texto(s, nota, M, SH - 58, SW - 2 * M, 14, 9, false, CINZA_TXT)
+    }
   }
 
   lista(s: Slide, t: Tabela, larguras: number[], ocultar: string[] = [], top = 84, maxLinhas = 12) {

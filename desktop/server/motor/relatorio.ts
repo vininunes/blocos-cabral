@@ -374,12 +374,21 @@ export class Relatorio {
   /** Acrescenta Valor anterior, Diferença e Variação a um ranking (linhas escolhidas pelo período A). */
   comAnterior(t: Tabela, col: 'cliente' | 'produto'): Tabela {
     if (!this.compara) return t
-    const b = this.por(col, this.ant)
+    // produtos: uma linha por produto e unidade, comparada com a mesma unidade em B
+    const b =
+      col === 'produto'
+        ? somaPor(
+            this.itens(this.focoOuFaturado(), this.conjunto(this.focoOuFaturado(), this.ant)),
+            (x) => produtosFeature.chaveProdutoUn(x.produto, x.un || null),
+            (x) => x.valor
+          )
+        : this.por(col, this.ant)
     const jValor = t.colunas.indexOf('Valor')
     return {
       colunas: [...t.colunas, 'Valor anterior', 'Diferença', 'Variação'],
       linhas: t.linhas.map((l) => {
-        const ant = b.get(l[0] as string) ?? 0
+        const k = col === 'produto' ? produtosFeature.chaveProdutoUn(l[0], l[1]) : (l[0] as string)
+        const ant = b.get(k) ?? 0
         return [...l, ant, ...diferenca(l[jValor] as number, ant)]
       }),
     }
@@ -415,11 +424,11 @@ export class Relatorio {
     return vendedoresFeature.vendedores(this)
   }
 
-  clientes(n = 10): Tabela {
+  clientes(n = Infinity): Tabela {
     return clientesFeature.clientes(this, n)
   }
 
-  produtos(n = 10): Tabela {
+  produtos(n = Infinity): Tabela {
     return produtosFeature.produtos(this, n)
   }
 
@@ -492,8 +501,8 @@ export class Relatorio {
       'Altas e quedas': this.renomear(mov),
       Evolução: this.evolucao(),
       Vendedores: this.renomear(this.vendedores()),
-      Clientes: this.renomear(this.clientes(50)),
-      Produtos: this.renomear(this.produtos(50)),
+      Clientes: this.renomear(this.clientes()),
+      Produtos: this.renomear(this.produtos()),
     }
     if (!this.compara) {
       delete t.Acumulado

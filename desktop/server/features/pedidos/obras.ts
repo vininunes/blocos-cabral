@@ -7,6 +7,8 @@
  *   disso reabre a obra.
  * - Previsão de término: data definida pela equipe por cliente; com saldo e a previsão já
  *   passada, a obra fica "Em atraso".
+ * - Início: a equipe pode trocar a data (vale na tela e no filtro do período); apagar volta para
+ *   a do 1º simples faturamento.
  * - Ativa no período: começou até o fim do período e não terminou antes do início dele.
  */
 import { dia, difDias, type Dia } from '../../nucleo/datas'
@@ -21,7 +23,11 @@ export type Obra = {
   /** Chave do cliente (nome normalizado): a mesma da previsão de término. */
   chave: string
   cliente: string
+  /** Início que vale: o definido pela equipe ou o do 1º simples faturamento. */
   inicio: Dia
+  /** Início pelas notas (1º simples faturamento). */
+  inicio_auto: Dia
+  inicio_editado: boolean
   contratado: number
   entregue: number
   saldo: number
@@ -61,7 +67,7 @@ export function obrasNaPosicao(base: Base, referencia: Dia): Obra[] {
     const v = c === 'simples_faturamento' ? n.total_nota : -n.total_nota
     eventos.set(k, [...(eventos.get(k) ?? []), { cliente: n.cliente, data: d, valor: v }])
   }
-  const previsoes = new Map(base.t.previsoesObra.map((p) => [p.chave, p.data]))
+  const definidas = new Map(base.t.previsoesObra.map((p) => [p.chave, p]))
   const obras: Obra[] = []
   for (const [chave, evs] of eventos) {
     evs.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : b.valor - a.valor))
@@ -86,12 +92,16 @@ export function obrasNaPosicao(base: Base, referencia: Dia): Obra[] {
     saldo = Math.max(0, saldo)
     if (saldo <= TOLERANCIA) saldo = 0
     else termino = null
-    const previsao = previsoes.get(chave) ?? null
+    const def = definidas.get(chave)
+    const previsao = def?.data ?? null
+    const inicioAuto = evs[inicioIdx].data
     const dias = previsao ? difDias(previsao, referencia) : null
     obras.push({
       chave,
       cliente: evs[inicioIdx].cliente,
-      inicio: evs[inicioIdx].data,
+      inicio: def?.inicio ?? inicioAuto,
+      inicio_auto: inicioAuto,
+      inicio_editado: !!def?.inicio,
       contratado,
       entregue,
       saldo,
@@ -130,15 +140,24 @@ export function calcularObras(base: Base, de: Dia, ate: Dia, referencia: Dia): R
   }
 }
 
-/** Previsão de término de uma obra; `null` apaga. */
+/** Previsão de término (ou o início, com `campo: 'inicio'`) de uma obra; `null` apaga. */
 export function salvarPrevisaoObra(
   base: Base,
-  { chave, cliente, data }: { chave: string; cliente: string; data: string | null }
+  {
+    chave,
+    cliente,
+    data,
+    campo = 'previsao',
+  }: { chave: string; cliente: string; data: string | null; campo?: 'previsao' | 'inicio' }
 ) {
   if (!chave) throw new Error('Obra (cliente) não informada.')
   if (data !== null && !/^\d{4}-\d{2}-\d{2}$/.test(data))
-    throw new Error('Data de previsão inválida (use AAAA-MM-DD).')
-  const p: PrevisaoObra[] = base.t.previsoesObra.filter((x) => x.chave !== chave)
-  if (data) p.push({ chave, cliente, data })
-  base.t.previsoesObra = p
+    throw new Error('Data inválida (use AAAA-MM-DD).')
+  const atual = base.t.previsoesObra.find((x) => x.chave === chave)
+  const novo: PrevisaoObra = { ...atual, chave, cliente }
+  const k = campo === 'inicio' ? 'inicio' : 'data'
+  if (data) novo[k] = data
+  else delete novo[k]
+  const resto = base.t.previsoesObra.filter((x) => x.chave !== chave)
+  base.t.previsoesObra = novo.data || novo.inicio ? [...resto, novo] : resto
 }

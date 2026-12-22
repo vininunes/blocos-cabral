@@ -223,10 +223,23 @@ export type {
   Situacao,
 } from '../features/pedidos/acompanhamento'
 
+/** GET /api/acompanhamento/pedidos?de&ate: pedidos a entregar ativos no período. */
+export type ResultadoAEntregar =
+  import('../features/pedidos/acompanhamento').ResultadoAcompanhamento & {
+    de: DiaIso
+    ate: DiaIso
+  }
+
 /** Obras (contratos de entrega futura). GET /api/obras?de&ate · PUT /api/obras/previsao */
 export type { Obra, ResultadoObras, SituacaoObra } from '../features/pedidos/obras'
-/** PUT /api/obras/previsao: previsão de término da obra (null = apaga). */
-export type PedidoPrevisaoObra = { chave: string; cliente: string; data: string | null }
+/** PUT /api/obras/previsao: previsão de término ou início da obra (null = apaga). */
+export type PedidoPrevisaoObra = {
+  chave: string
+  cliente: string
+  data: string | null
+  /** Qual data: previsão de término (padrão) ou início da obra. */
+  campo?: 'previsao' | 'inicio'
+}
 
 /** Classificação das operações das notas. GET/PUT /api/banco/operacoes */
 export type { ClasseOperacao, ResumoOperacao } from '../features/faturamento/classificacao'

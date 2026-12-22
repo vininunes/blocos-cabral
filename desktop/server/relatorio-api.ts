@@ -27,6 +27,7 @@
 //   GET  /api/acompanhamento            posição atual: dados até por fonte, a entregar, carteira, financeiro do mês
 //   GET  /api/projecao                  quadro de projeção (mês atual e seguinte, metas, valor total)
 //   PUT  /api/projecao/metas            metas de vendas de um mês
+//   GET  /api/acompanhamento/pedidos?de&ate  pedidos a entregar ativos no período
 //   GET  /api/obras?de&ate               obras (entrega futura) ativas no período
 //   PUT  /api/obras/previsao             previsão de término de uma obra
 //   PUT  /api/projecao/valor-total      valor total do pedido de um cliente
@@ -197,6 +198,12 @@ export function createRelatorioApi(options: RelatorioApiOptions) {
       }
       case 'GET /api/acompanhamento':
         return sendJson(res, 200, servico.posicao())
+      case 'GET /api/acompanhamento/pedidos':
+        return sendJson(
+          res,
+          200,
+          servico.pedidosAEntregar(url.searchParams.get('de'), url.searchParams.get('ate'))
+        )
       case 'GET /api/obras':
         return sendJson(
           res,

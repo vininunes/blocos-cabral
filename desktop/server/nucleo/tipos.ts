@@ -175,12 +175,15 @@ export type MetaVendas = {
 
 /** Valor total do pedido (contrato) do cliente, digitado pela equipe para o quadro de projeção. */
 /** Previsão de término de uma obra (contrato de entrega futura), definida pela equipe. */
+/** Datas da obra definidas pela equipe (cada uma opcional; sem nenhuma, o registro sai). */
 export type PrevisaoObra = {
   /** Chave do cliente (nome normalizado). */
   chave: string
   cliente: string
-  /** 'AAAA-MM-DD' */
-  data: string
+  /** Previsão de término 'AAAA-MM-DD'. */
+  data?: string
+  /** Início da obra 'AAAA-MM-DD' (no lugar do 1º simples faturamento). */
+  inicio?: string
 }
 
 export type ValorTotalPedido = {

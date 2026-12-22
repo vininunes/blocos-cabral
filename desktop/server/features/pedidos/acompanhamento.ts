@@ -218,11 +218,15 @@ export function calcularAcompanhamento(base: Base, ate: Dia): ResultadoAcompanha
       b.valor - a.valor ||
       (a.pedido < b.pedido ? -1 : 1)
   )
+  return comTotais(ate, pedidos)
+}
+
+function comTotais(referencia: Dia, pedidos: PedidoAcompanhado[]): ResultadoAcompanhamento {
   const valor = pedidos.reduce((s, p) => s + p.valor, 0)
   const entregue = pedidos.reduce((s, p) => s + p.entregue, 0)
   const concluidos = pedidos.filter((p) => p.situacao === 'Concluído').length
   return {
-    referencia: ate,
+    referencia,
     pedidos,
     totais: {
       pedidos: pedidos.length,
@@ -234,6 +238,23 @@ export function calcularAcompanhamento(base: Base, ate: Dia): ResultadoAcompanha
       pct_entregue: valor ? entregue / valor : null,
     },
   }
+}
+
+/**
+ * Pedidos ativos no período [de, ate] (mesma regra das obras): feitos até o fim do período e
+ * não concluídos antes do início dele (a última entrega de um concluído é a data de término).
+ */
+export function acompanhamentoNoPeriodo(
+  r: ResultadoAcompanhamento,
+  de: Dia,
+  ate: Dia
+): ResultadoAcompanhamento & { de: Dia; ate: Dia } {
+  const pedidos = r.pedidos.filter(
+    (p) =>
+      (!p.data || p.data <= ate) &&
+      (p.situacao !== 'Concluído' || !p.ultima_entrega || p.ultima_entrega >= de)
+  )
+  return { ...comTotais(r.referencia, pedidos), de, ate }
 }
 
 /** Tabelas do Excel: um pedido por linha e uma linha por baixa (entrega). */

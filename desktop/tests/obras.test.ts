@@ -81,4 +81,60 @@ describe('obras (entrega futura)', () => {
     expect([o.previsao, o.situacao]).toEqual([null, 'Em andamento'])
     expect(() => salvarPrevisaoObra(b, { chave: 'x', cliente: 'x', data: '20/06/2026' })).toThrow()
   })
+
+  it('início definido pela equipe: vale no filtro, convive com a previsão e apagar volta', () => {
+    const b = base()
+    const acha = (de: string, ate: string) =>
+      calcularObras(b, de, ate, '2026-06-30').obras.find((x) => x.cliente === 'OBRA B')
+    const obraB = acha('2026-01-01', '2026-12-31')!
+    const auto = obraB.inicio
+    const ch = { chave: obraB.chave, cliente: obraB.cliente }
+    salvarPrevisaoObra(b, { ...ch, data: '2026-09-30' })
+    salvarPrevisaoObra(b, { ...ch, data: '2026-06-01', campo: 'inicio' })
+    let o = acha('2026-01-01', '2026-12-31')!
+    expect([o.inicio, o.inicio_auto, o.inicio_editado, o.previsao]).toEqual([
+      '2026-06-01',
+      auto,
+      true,
+      '2026-09-30',
+    ])
+    // começa depois do fim do período: fora
+    expect(acha('2026-01-01', '2026-05-31')).toBeUndefined()
+    salvarPrevisaoObra(b, { ...ch, data: null, campo: 'inicio' })
+    o = acha('2026-01-01', '2026-12-31')!
+    expect([o.inicio, o.inicio_editado, o.previsao]).toEqual([auto, false, '2026-09-30'])
+    salvarPrevisaoObra(b, { ...ch, data: null })
+    expect(b.t.previsoesObra).toEqual([])
+  })
+})
+
+describe('a entregar no período', () => {
+  it('pedidos feitos até o fim e não concluídos antes do início', async () => {
+    const { acompanhamentoNoPeriodo } = await import('../server/features/pedidos/acompanhamento')
+    const p = (pedido: string, data: string, situacao: string, ultima: string | null) =>
+      ({
+        pedido,
+        data,
+        situacao,
+        ultima_entrega: ultima,
+        valor: 100,
+        entregue: 0,
+        restante: 0,
+      }) as never
+    const r = {
+      referencia: '2026-12-01',
+      pedidos: [
+        p('1', '2026-01-10', 'Concluído', '2026-02-01'), // terminou antes: fora
+        p('2', '2026-02-10', 'Concluído', '2026-03-20'), // terminou dentro: entra
+        p('3', '2026-02-15', 'Parcial', '2026-02-20'), // em aberto: entra
+        p('4', '2026-05-01', 'Sem entrega', null), // começou depois: fora
+      ],
+      totais: {} as never,
+    }
+    const f = acompanhamentoNoPeriodo(r, '2026-03-01', '2026-04-30')
+    expect(f.pedidos.map((x) => x.pedido)).toEqual(['2', '3'])
+    expect(f.totais.pedidos).toBe(2)
+    expect(f.totais.concluidos).toBe(1)
+    expect([f.de, f.ate]).toEqual(['2026-03-01', '2026-04-30'])
+  })
 })

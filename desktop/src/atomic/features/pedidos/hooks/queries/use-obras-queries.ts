@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { RELATORIO_BASE_QUERY_KEY } from '@/shared/relatorio/hooks/queries/use-relatorio-queries'
 
-import { fetchObras, salvarPrevisaoObra } from '../../api/http-obras'
+import { fetchAEntregar, fetchObras, salvarPrevisaoObra } from '../../api/http-obras'
 
 const CHAVE = [...RELATORIO_BASE_QUERY_KEY, 'obras'] as const
 
@@ -21,5 +21,15 @@ export function useSalvarPrevisaoObraMutation() {
   return useMutation({
     mutationFn: salvarPrevisaoObra,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE }),
+  })
+}
+
+/** Pedidos a entregar ativos no período; recarrega quando a base muda. */
+export function useAEntregarQuery(de: string, ate: string) {
+  return useQuery({
+    queryKey: [...RELATORIO_BASE_QUERY_KEY, 'a-entregar', de, ate],
+    queryFn: ({ signal }) => fetchAEntregar(de, ate, signal),
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
   })
 }

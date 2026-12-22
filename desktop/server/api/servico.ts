@@ -21,7 +21,11 @@ import {
   calcularFinanceiro,
   coberturaFinanceiro,
 } from '../features/financeiro/relatorio-financeiro'
-import { calcularAcompanhamento, tabelasAcompanhamento } from '../features/pedidos/acompanhamento'
+import {
+  acompanhamentoNoPeriodo,
+  calcularAcompanhamento,
+  tabelasAcompanhamento,
+} from '../features/pedidos/acompanhamento'
 import { calcularObras, salvarPrevisaoObra as salvarPrevisao } from '../features/pedidos/obras'
 import {
   conferenciaCfop,
@@ -525,12 +529,24 @@ export function criarServico(pastas: Pastas) {
     return projecao()
   }
 
-  /** Obras ativas no período (padrão: do início do ano até a posição). */
-  function obras(de?: string | null, ate?: string | null) {
+  /** Período das telas de acompanhamento (padrão: do início do ano até a posição). */
+  function periodoAcompanhamento(de?: string | null, ate?: string | null) {
     const ref = calcularPosicao(base, hoje()).referencia ?? hoje()
     const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : ref
     const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : `${fim.slice(0, 4)}-01-01`
+    return { ref, ini, fim }
+  }
+
+  /** Obras ativas no período. */
+  function obras(de?: string | null, ate?: string | null) {
+    const { ref, ini, fim } = periodoAcompanhamento(de, ate)
     return calcularObras(base, ini, fim, ref)
+  }
+
+  /** Pedidos a entregar ativos no período (posição no último dia com dados). */
+  function pedidosAEntregar(de?: string | null, ate?: string | null) {
+    const { ref, ini, fim } = periodoAcompanhamento(de, ate)
+    return acompanhamentoNoPeriodo(calcularAcompanhamento(base, ref), ini, fim)
   }
 
   function salvarPrevisaoObra(pedido: PedidoPrevisaoObra) {
@@ -538,6 +554,7 @@ export function criarServico(pastas: Pastas) {
       chave: String(pedido.chave ?? ''),
       cliente: String(pedido.cliente ?? ''),
       data: pedido.data || null,
+      campo: pedido.campo === 'inicio' ? 'inicio' : 'previsao',
     })
     base.salvar()
   }
@@ -565,6 +582,7 @@ export function criarServico(pastas: Pastas) {
     salvarMetas,
     salvarValorTotal,
     obras,
+    pedidosAEntregar,
     salvarPrevisaoObra,
     clientes: () => indicadoresClientes(base),
     salvarClientes,

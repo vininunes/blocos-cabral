@@ -28,13 +28,13 @@ const ORDEM_SITUACAO: Record<Situacao, number> = { 'Sem entrega': 1, Parcial: 2,
 
 /** Colunas ordenáveis (sem ordem escolhida: maior restante, concluídos no fim). */
 const COLUNAS: Coluna<PedidoAcompanhado>[] = [
+  ['Situação', (p) => ORDEM_SITUACAO[p.situacao], 'esq'],
   ['Pedido', (p) => num(p.pedido), 'esq'],
   ['Cliente', (p) => p.cliente, 'esq'],
   ['Data', (p) => p.data, 'esq'],
   ['Valor', (p) => p.valor, 'dir'],
   ['Entregue', (p) => p.pct_entregue, 'esq'],
   ['Restante', (p) => p.restante, 'dir'],
-  ['Situação', (p) => ORDEM_SITUACAO[p.situacao], 'esq'],
   ['Última entrega', (p) => p.ultima_entrega, 'esq'],
 ]
 const COLUNAS_ITENS: Coluna<ItemAcompanhado>[] = [
@@ -167,7 +167,7 @@ export function AcompanhamentoPedidos({ ac }: { ac: ResultadoAcompanhamento }) {
   const t = ac.totais
   const th =
     'sticky top-0 z-10 border-b bg-background px-3 py-2 text-xs font-medium whitespace-nowrap'
-  const td = 'border-b px-3 py-1.5 text-xs align-middle'
+  const td = 'border-b px-3 py-1.5 text-xs align-middle whitespace-nowrap'
   const num = 'text-right tabular-nums whitespace-nowrap'
 
   return (
@@ -222,7 +222,8 @@ export function AcompanhamentoPedidos({ ac }: { ac: ResultadoAcompanhamento }) {
 
       {linhas.length ? (
         <div className="max-h-[560px] overflow-auto rounded-lg border bg-card">
-          <table className="w-full border-collapse">
+          {/* sem quebra de linha: a tabela rola na horizontal */}
+          <table className="w-full min-w-max border-collapse">
             <thead>
               <CabecalhoColunas colunas={COLUNAS} classe={th} ordenacao={ordenacao} antes={1} />
             </thead>
@@ -242,14 +243,24 @@ export function AcompanhamentoPedidos({ ac }: { ac: ResultadoAcompanhamento }) {
                           <ChevronRight className="size-4" />
                         )}
                       </td>
+                      <td className={td}>
+                        <span
+                          className={cn(
+                            'rounded px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+                            COR_SITUACAO[p.situacao]
+                          )}
+                        >
+                          {p.situacao}
+                        </span>
+                      </td>
                       <td className={cn(td, 'tabular-nums')}>
                         <div className="font-medium">{p.pedido}</div>
                         <div className="text-[11px] text-muted-foreground">
                           proposta {p.proposta}
                         </div>
                       </td>
-                      <td className={cn(td, 'min-w-64')}>
-                        <div className="max-w-96 truncate font-medium" title={p.cliente}>
+                      <td className={td}>
+                        <div className="font-medium" title={p.cliente}>
                           {p.cliente}
                         </div>
                         <div className="text-[11px] text-muted-foreground">{p.vendedor}</div>
@@ -271,16 +282,6 @@ export function AcompanhamentoPedidos({ ac }: { ac: ResultadoAcompanhamento }) {
                         <div className="text-[11px] text-muted-foreground">
                           {fmtPct(p.valor ? 1 - p.pct_entregue : 0)}
                         </div>
-                      </td>
-                      <td className={td}>
-                        <span
-                          className={cn(
-                            'rounded px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
-                            COR_SITUACAO[p.situacao]
-                          )}
-                        >
-                          {p.situacao}
-                        </span>
                       </td>
                       <td className={cn(td, 'tabular-nums whitespace-nowrap')}>
                         {p.ultima_entrega ? fmtData(p.ultima_entrega) : '-'}

@@ -5,11 +5,10 @@ import { GitCompareArrows } from 'lucide-react'
 import { FloatCard } from '@/atomic/base-components/float-card'
 import { Select } from '@/atomic/base-components/select'
 
+import { PERSONALIZADO, SelectComIntervalo } from '@/shared/periodo/components/select-com-intervalo'
 import { ICONE_STATUS } from '@/shared/relatorio/helpers/icone-status'
 import { MODOS_COMPARACAO } from '@/shared/relatorio/helpers/modos-comparacao'
 import { relatorioFiltrosAtom } from '@/shared/relatorio/store/periodo-state'
-
-import { PERSONALIZADO, SelectComIntervalo } from './select-com-intervalo'
 
 /**
  * Tipos de período na tela (enxugamento: saíram Dia e Semestre, pouco usados — o motor ainda

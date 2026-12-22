@@ -1,13 +1,20 @@
+import { useState } from 'react'
+
 import type { FontePosicao, ResultadoPosicao } from '@server/api/api-tipos'
 import { fmtData, fmtMoeda, fmtNum } from '@server/nucleo/utils'
-import { CalendarClock, CircleAlert, CircleCheck } from 'lucide-react'
+import { CalendarClock, CircleAlert, CircleCheck, HardHat, Target, Truck } from 'lucide-react'
 
 import { Loading } from '@/atomic/base-components/loading'
 
-import { AcompanhamentoPedidos } from '@/atomic/features/pedidos/components/acompanhamento'
+import { PageActionTabs } from '@/atomic/components/page-actions/page-action-tabs'
+
+import { AEntregar } from '@/atomic/features/pedidos/components/a-entregar'
 import { Obras } from '@/atomic/features/pedidos/components/obras'
+import { PeriodoAcompanhamento } from '@/atomic/features/pedidos/components/periodo-acompanhamento'
 import { CarteiraPorIdade } from '@/atomic/features/propostas/components/carteira-por-idade'
 import { Projecao } from '@/atomic/features/provisao/components/projecao'
+
+import { diasDoPeriodo, type EstadoPeriodo } from '@/atomic/features/pedidos/helpers/periodo'
 
 import { usePosicaoQuery } from '@/shared/posicao/hooks/use-posicao-query'
 
@@ -79,6 +86,38 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
   )
 }
 
+type Aba = 'futura' | 'entregar' | 'metas'
+const ABAS = [
+  { value: 'futura', label: 'Entregas planejadas', icon: <HardHat className="size-3.5" /> },
+  { value: 'entregar', label: 'A entregar', icon: <Truck className="size-3.5" /> },
+  { value: 'metas', label: 'Metas', icon: <Target className="size-3.5" /> },
+]
+
+/**
+ * Entregas planejadas (obras: contrato 5922 baixado pelas remessas 5116, por cliente) e A entregar
+ * (pedidos de proposta aprovada, por item) ficam em abas separadas: medem coisas diferentes e
+ * uma venda de entrega futura pode aparecer nas duas. O período vale para as duas.
+ */
+function Abas({ referencia }: { referencia: string }) {
+  const [aba, setAba] = useState<Aba>('futura')
+  // padrão: o ano do último dia com dados
+  const [estado, setEstado] = useState<EstadoPeriodo>({ tipo: 'Ano', ancora: referencia })
+  const { de, ate } = diasDoPeriodo(estado, referencia)
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <PageActionTabs tabs={ABAS} value={aba} onValueChange={(v) => setAba(v as Aba)} />
+        {aba !== 'metas' && (
+          <PeriodoAcompanhamento estado={estado} onChange={setEstado} referencia={referencia} />
+        )}
+      </div>
+      {aba === 'futura' && <Obras de={de} ate={ate} />}
+      {aba === 'entregar' && <AEntregar de={de} ate={ate} />}
+      {aba === 'metas' && <Projecao />}
+    </section>
+  )
+}
+
 function Conteudo({ p }: { p: ResultadoPosicao }) {
   const f = p.financeiroMes
   return (
@@ -110,19 +149,7 @@ function Conteudo({ p }: { p: ResultadoPosicao }) {
           detalhe="último dia que propostas, pedidos e notas cobrem"
         />
       </div>
-      <Secao titulo="A entregar">
-        {p.aEntregar ? (
-          <AcompanhamentoPedidos ac={p.aEntregar} />
-        ) : (
-          <p className="text-sm text-muted-foreground">Sem dados.</p>
-        )}
-      </Secao>
-      <Secao titulo="Obras (entrega futura)">
-        <Obras />
-      </Secao>
-      <Secao titulo="Meta de vendas e projeção">
-        <Projecao />
-      </Secao>
+      <Abas referencia={p.referencia ?? p.hoje} />
       {p.carteira && (
         <Secao titulo="Carteira em aberto">
           <CarteiraPorIdade evolucao={p.carteira} />
